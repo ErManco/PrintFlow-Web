@@ -1476,3 +1476,23 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+/* Ajustes finales */
+a { text-decoration: none; } /* Quita subrayados por defecto */
+.footer-brand { text-decoration: none; }
+
+.btn-secondary {
+  background-color: white;
+  color: #4f46e5;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-secondary:hover {
+  border-color: #4f46e5;
+  background-color: #f5f3ff;
+}

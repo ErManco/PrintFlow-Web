@@ -17,7 +17,6 @@ export function PedidosProvider({ children }) {
     }
 
     setCargandoPedidos(true);
-    // Traemos los pedidos y, gracias a las relaciones, sus items y el nombre del cliente
     const { data, error } = await supabase
       .from("pedidos")
       .select(`
@@ -30,7 +29,6 @@ export function PedidosProvider({ children }) {
     if (error) {
       console.error("Error al cargar pedidos:", error);
     } else {
-      // Formateamos para que la UI no se rompa (ej. el total y la fecha)
       const formateados = (data || []).map(p => ({
         ...p,
         cliente: p.cliente?.nombre || "Cliente desconocido",
@@ -47,11 +45,9 @@ export function PedidosProvider({ children }) {
   }, [recargarPedidos]);
 
   const actualizarEstadoPedido = async (idPedido, nuevoEstado) => {
-    // Actualización optimista en la UI
     setPedidos((prev) =>
       prev.map((p) => (p.id === idPedido ? { ...p, estado: nuevoEstado } : p))
     );
-    // Actualización en la base de datos
     const { error } = await supabase
       .from("pedidos")
       .update({ estado: nuevoEstado })
@@ -59,15 +55,13 @@ export function PedidosProvider({ children }) {
 
     if (error) {
       console.error("Error al actualizar estado:", error);
-      recargarPedidos(); // Si falla, recargamos para restaurar la verdad
+      recargarPedidos();
     }
   };
 
   const agregarPedido = async (pedidoData) => {
-    // pedidoData debe incluir { cliente_id, total, items: [...] }
     const { items, ...pedidoBase } = pedidoData;
     
-    // 1. Insertar pedido
     const { data: nuevoPedido, error: errPedido } = await supabase
       .from("pedidos")
       .insert([pedidoBase])
@@ -76,7 +70,6 @@ export function PedidosProvider({ children }) {
 
     if (errPedido) throw new Error(errPedido.message);
 
-    // 2. Insertar items asociados
     if (items && items.length > 0) {
       const itemsConId = items.map(item => ({
         ...item,
@@ -89,7 +82,7 @@ export function PedidosProvider({ children }) {
       if (errItems) console.error("Error al insertar items:", errItems);
     }
 
-    recargarPedidos(); // Refrescamos la lista
+    recargarPedidos();
     return nuevoPedido;
   };
 
@@ -102,4 +95,5 @@ export function PedidosProvider({ children }) {
   );
 }
 
+// ESTO ES LO QUE ESTABA FALLANDO. DEBE IR FUERA DEL PROVIDER.
 export const usePedidos = () => useContext(PedidosContext);

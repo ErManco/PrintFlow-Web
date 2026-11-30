@@ -1,9 +1,4 @@
-import {
-  Link,
-  NavLink,
-  useNavigate,
-} from "react-router-dom";
-
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 
@@ -11,43 +6,22 @@ import logoIcono from "../assets/LogoPrintFlow3.png";
 import logoTexto from "../assets/LogoPrintFlow2.png";
 
 function Header() {
-  const {
-    user,
-    logout,
-  } = useAuth();
+  const { user, logout } = useAuth();
+  const { carrito, vaciarCarrito } = useCarrito();
+  const navigate = useNavigate();
 
-  const {
-    carrito,
-    vaciarCarrito,
-  } = useCarrito();
-
-  const navigate =
-    useNavigate();
-
-  const totalItems =
-    carrito.reduce(
-      (acc, item) =>
-        acc +
-        item.cantidad,
-      0
-    );
+  const totalItems = carrito.reduce((acc, item) => acc + item.cantidad, 0);
 
   const handleLogout = () => {
     vaciarCarrito();
-
     logout();
-
     navigate("/");
   };
 
   const handleCarrito = (e) => {
     if (!user) {
       e.preventDefault();
-
-      alert(
-        "Inicia sesión para acceder al carrito."
-      );
-
+      alert("Inicia sesión para acceder al carrito.");
       navigate("/login");
     }
   };
@@ -55,143 +29,53 @@ function Header() {
   return (
     <header>
       <div className="header-left">
-        <Link
-          to="/"
-          className="logo"
-        >
-          <img
-            src={logoIcono}
-            alt="PrintFlow Icono"
-            className="logo-img-icono"
-          />
-
-          <img
-            src={logoTexto}
-            alt="PrintFlow"
-            className="logo-img-texto"
-          />
+        <Link to="/" className="logo">
+          <img src={logoIcono} alt="PrintFlow Icono" className="logo-img-icono" />
+          <img src={logoTexto} alt="PrintFlow" className="logo-img-texto" />
         </Link>
 
         <nav>
           <ul>
-            <li>
-              <NavLink to="/">
-                Inicio
-              </NavLink>
-            </li>
+            <li><NavLink to="/">Inicio</NavLink></li>
+            <li><NavLink to="/catalogo">Catálogo</NavLink></li>
+            
+            {/* NUEVO: Enlace visible para todos */}
+            <li><NavLink to="/personalizar" style={{ fontWeight: "bold", color: "#4f46e5" }}>✨ Personalizar</NavLink></li>
 
-            <li>
-              <NavLink
-                to="/catalogo"
-                className={({
-                  isActive,
-                }) =>
-                  isActive
-                    ? "active"
-                    : ""
-                }
-              >
-                Catálogo
-              </NavLink>
-            </li>
-
-            {user?.role ===
-              "client" && (
-              <li>
-                <NavLink to="/mis-pedidos">
-                  Mis pedidos
-                </NavLink>
-              </li>
+            {user?.role === "client" && (
+              <li><NavLink to="/mis-pedidos">Mis pedidos</NavLink></li>
             )}
 
-            {user?.role ===
-              "admin" && (
+            {user?.role === "admin" && (
               <>
-                <li>
-                  <NavLink to="/pedidos">
-                    Gestión de Pedidos
-                  </NavLink>
-                </li>
-
-                <li>
-                  <NavLink to="/clientes">
-                    Clientes
-                  </NavLink>
-                </li>
-
-                <li>
-                  <NavLink to="/admin/productos">
-                    Agregar Playera
-                  </NavLink>
-                </li>
+                <li><NavLink to="/pedidos">Gestión de Pedidos</NavLink></li>
+                <li><NavLink to="/clientes">Clientes</NavLink></li>
+                <li><NavLink to="/admin/productos">Agregar Playera</NavLink></li>
               </>
             )}
 
-            <li>
-              <NavLink to="/contacto">
-                Contacto
-              </NavLink>
-            </li>
+            <li><NavLink to="/contacto">Contacto</NavLink></li>
           </ul>
         </nav>
       </div>
 
       <div className="header-right">
         {user?.role !== "admin" && (
-          <Link
-            to="/carrito"
-            onClick={
-              handleCarrito
-            }
-            className="cart-icon-link"
-            title="Ver carrito"
-          >
+          <Link to="/carrito" onClick={handleCarrito} className="cart-icon-link" title="Ver carrito">
             🛒
-
-            {totalItems > 0 && (
-              <span className="cart-badge">
-                {totalItems}
-              </span>
-            )}
+            {totalItems > 0 && <span className="cart-badge">{totalItems}</span>}
           </Link>
         )}
 
         {user ? (
           <div className="user-info">
-            <span>
-              Hola,{" "}
-              <strong>
-                {user.name}
-              </strong>
-            </span>
-
-            <button
-              className="btn-logout"
-              onClick={
-                handleLogout
-              }
-            >
-              Cerrar sesión
-            </button>
+            <span>Hola, <strong>{user.name}</strong></span>
+            <button className="btn-logout" onClick={handleLogout}>Cerrar sesión</button>
           </div>
         ) : (
           <>
-            <Link
-              to="/registro"
-              className="header-link"
-              style={{
-                marginRight:
-                  "1rem",
-              }}
-            >
-              Registrarse
-            </Link>
-
-            <Link to="/login">
-              <button className="btn-primary">
-                Iniciar sesión
-              </button>
-            </Link>
+            <Link to="/registro" className="header-link" style={{ marginRight: "1rem" }}>Registrarse</Link>
+            <Link to="/login"><button className="btn-primary">Iniciar sesión</button></Link>
           </>
         )}
       </div>

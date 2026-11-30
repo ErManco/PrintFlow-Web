@@ -23,21 +23,24 @@ export function CarritoProvider({ children }) {
           item.itemId === itemId ? { ...item, cantidad: item.cantidad + 1 } : item
         );
       }
-      return [
-        ...prev,
-        {
-          itemId,
-          id: producto.id,
-          titulo: producto.titulo,
-          precio: producto.precio || "299",
-          imagen: color && producto.colores ? producto.colores[color] : producto.imagen,
-          talla,
-          color,
-          cantidad: 1,
-          esPersonalizado: producto.esPersonalizado || false,
-          configuracion: producto.configuracion || null,
-        },
-      ];
+   // En tu CarritoContext.jsx, dentro de la función agregarAlCarrito, 
+// asegúrate de guardar la propiedad esCotizacion:
+  return [
+    ...prev,
+  { 
+     itemId,
+      id: producto.id,
+      titulo: producto.titulo,
+      precio: producto.precio || "299",
+      imagen: color && producto.colores ? producto.colores[color] : producto.imagen,
+     talla,
+     color,
+     cantidad: 1,
+     esPersonalizado: producto.esPersonalizado || false,
+     esCotizacion: producto.esCotizacion || false, // <-- Agregar esto
+     configuracion: producto.configuracion || null,
+      },
+    ];
     });
   };
 

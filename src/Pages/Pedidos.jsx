@@ -8,7 +8,6 @@ function Pedidos() {
 
   const handleUpdateStatus = (idPedido, nuevoEstado) => {
     actualizarEstadoPedido(idPedido, nuevoEstado);
-    // Actualizamos el modal para que refleje el cambio al instante
     setPedidoSeleccionado((prev) => ({ ...prev, estado: nuevoEstado }));
   };
 
@@ -17,7 +16,7 @@ function Pedidos() {
       <div className="catalog-header">
         <span className="badge-collection">ADMINISTRACIÓN</span>
         <h1>Gestión de Pedidos</h1>
-        <p>Revisa y actualiza el estado de los pedidos de tus clientes.</p>
+        <p>Revisa los pedidos y asigna precios a los diseños personalizados.</p>
       </div>
 
       {cargandoPedidos ? (
@@ -36,38 +35,72 @@ function Pedidos() {
               </tr>
             </thead>
             <tbody>
-              {pedidos.map((pedido) => (
-                <tr key={pedido.id}>
-                  <td><strong>PED-{pedido.id.toString().padStart(3, '0')}</strong></td>
-                  <td>{pedido.fecha}</td>
-                  <td>{pedido.cliente}</td>
-                  <td className="total-col">{pedido.total}</td>
-                  <td>
-                    <span className={`status-badge status-${pedido.estado.toLowerCase().replace(" ", "-")}`}>
-                      {pedido.estado}
-                    </span>
-                  </td>
-                  <td>
-                    <button className="btn-ver-detalle" onClick={() => setPedidoSeleccionado(pedido)}>
-                      Ver seguimiento
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {pedidos.map((pedido) => {
+                // Evaluamos los diferentes estados del flujo de cotización
+                const esRevision = pedido.pago_estado === "revision_cotizacion";
+                const esCotizacionEnviada = pedido.pago_estado === "cotizacion_enviada";
+                const estaCancelado = pedido.estado === "Cancelado";
+
+                // Determinamos el color de fondo de la fila
+                let bgFila = "transparent";
+                if (esRevision) bgFila = "#fffbeb"; // Amarillo claro para por cotizar
+                else if (estaCancelado) bgFila = "#fef2f2"; // Rojo claro para cancelados
+
+                return (
+                  <tr key={pedido.id} style={{ background: bgFila, opacity: estaCancelado ? 0.6 : 1 }}>
+                    <td><strong>PED-{pedido.id.toString().padStart(3, '0')}</strong></td>
+                    <td>{pedido.fecha}</td>
+                    <td>{pedido.cliente}</td>
+                    <td className="total-col">
+                      {esRevision ? (
+                        <span style={{ color: "#d97706", fontWeight: "bold" }}>Por cotizar</span>
+                      ) : (
+                        pedido.total
+                      )}
+                    </td>
+                    <td>
+                      <span className={`status-badge status-${pedido.estado.toLowerCase().replace(" ", "-")}`}>
+                        {pedido.estado}
+                      </span>
+                    </td>
+                    <td>
+                      <button 
+                        className="btn-ver-detalle" 
+                        onClick={() => setPedidoSeleccionado(pedido)}
+                        style={{ 
+                          background: esRevision ? "#f59e0b" : "", 
+                          color: esRevision ? "white" : "",
+                          cursor: esCotizacionEnviada ? "default" : "pointer"
+                        }}
+                        disabled={esCotizacionEnviada}
+                      >
+                        {esRevision 
+                          ? "Asignar Precio" 
+                          : esCotizacionEnviada 
+                            ? "Esperando Cliente" 
+                            : estaCancelado 
+                              ? "Ver (Cancelado)" 
+                              : "Ver seguimiento"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       ) : (
         <div className="empty-state">
           <h3 className="empty-title">No hay pedidos registrados</h3>
-          <p className="empty-text">Los pedidos que hagan tus clientes aparecerán aquí.</p>
         </div>
       )}
 
       {pedidoSeleccionado && (
         <PedidoDetalleAdmin 
           pedido={pedidoSeleccionado} 
-          onClose={() => setPedidoSeleccionado(null)}
+          onClose={() => {
+            setPedidoSeleccionado(null);
+          }}
           onUpdateStatus={handleUpdateStatus}
         />
       )}
