@@ -125,6 +125,6 @@ function MisPedidos() {
       )}
     </main>
   );
-}
+} 
 
 export default MisPedidos;
