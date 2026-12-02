@@ -1,4 +1,3 @@
-// src/components/ChatPedido.jsx
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
@@ -27,19 +26,27 @@ function ChatPedido({ pedidoId }) {
     // 2. Suscripción en tiempo real
     const sub = supabase.channel(`chat_${pedidoId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_mensajes', filter: `pedido_id=eq.${pedidoId}` }, async (payload) => {
-        // Cuando llega un mensaje nuevo, traemos los datos del emisor
+        // Traemos los datos del emisor
         const { data } = await supabase.from("profiles").select("nombre").eq("id", payload.new.emisor_id).single();
-        const mensajeCompleto = { ...payload.new, emisor: data };
+        
+        // Si no encuentra el nombre, le pone "Usuario" o el nombre del usuario actual
+        const nombreEmisor = data?.nombre || (payload.new.emisor_id === user.id ? user.name : "Usuario");
+        const mensajeCompleto = { ...payload.new, emisor: { nombre: nombreEmisor } };
         
         // Lo agregamos evitando duplicados
         setMensajes(prev => {
+          // Si el mensaje ya existe (porque lo insertamos optimistamente), no lo duplicamos
           if (prev.find(m => m.id === mensajeCompleto.id)) return prev;
-          return [...prev, mensajeCompleto];
+          
+          // Si el mensaje que llega es mío (pero se insertó con un ID temporal), lo reemplazamos
+          const sinTemporal = prev.filter(m => m.id !== mensajeCompleto.id && !(m.id > 1000000000 && m.emisor_id === user.id && m.mensaje === mensajeCompleto.mensaje));
+          
+          return [...sinTemporal, mensajeCompleto];
         });
       }).subscribe();
 
     return () => supabase.removeChannel(sub);
-  }, [pedidoId]);
+  }, [pedidoId, user.id, user.name]);
 
   useEffect(() => {
     finRef.current?.scrollIntoView({ behavior: "smooth" });
