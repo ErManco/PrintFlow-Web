@@ -1,41 +1,29 @@
 import { useState } from "react";
 import { usePedidos } from "../context/PedidosContext";
 import { useAuth } from "../context/AuthContext";
-import PedidoDetalleCliente from "../components/PedidoDetalleCliente";
+import VisorDiseno, { IconoOjo } from "../components/VisorDiseno";
+import ChatPedido from "../components/ChatPedido";
 import { supabase } from "../lib/supabase";
-import { useNavigate } from "react-router-dom";
 
 function MisPedidos() {
   const { pedidos, cargandoPedidos, recargarPedidos } = usePedidos();
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [pedidoSeleccionado, setPedidoSeleccionado] = useState(null);
+  
+  const [modalAbierto, setModalAbierto] = useState(null);
+  const [mostrarDiseno, setMostrarDiseno] = useState(null);
 
-  const misPedidos = pedidos.filter(
-    (pedido) => pedido.cliente_id === user?.id
-  );
+  const misPedidos = pedidos.filter(p => p.cliente_id === user?.id);
 
   const handleAceptarCotizacion = async (idPedido) => {
-    try {
-      // Al aceptar, pasamos el estado a "pendiente" de pago.
-      // Aquí podrías redirigir a la pasarela de pagos reales en el futuro.
-      await supabase.from("pedidos").update({ pago_estado: "pendiente" }).eq("id", idPedido);
-      alert("¡Cotización aceptada! Procede al pago.");
-      recargarPedidos();
-    } catch (e) {
-      alert("Error al aceptar la cotización.");
-    }
+    await supabase.from("pedidos").update({ pago_estado: "pendiente" }).eq("id", idPedido);
+    alert("¡Cotización aceptada! Ya puedes proceder al pago.");
+    recargarPedidos();
   };
 
   const handleRechazarCotizacion = async (idPedido) => {
-    if (!window.confirm("¿Estás seguro de que deseas rechazar y cancelar este pedido?")) return;
-    try {
-      await supabase.from("pedidos").update({ estado: "Cancelado", pago_estado: "cancelado" }).eq("id", idPedido);
-      alert("Pedido cancelado.");
-      recargarPedidos();
-    } catch (e) {
-      alert("Error al cancelar el pedido.");
-    }
+    if (!window.confirm("¿Seguro que deseas cancelar este pedido?")) return;
+    await supabase.from("pedidos").update({ estado: "Cancelado", pago_estado: "cancelado" }).eq("id", idPedido);
+    recargarPedidos();
   };
 
   return (
@@ -43,11 +31,11 @@ function MisPedidos() {
       <div className="catalog-header">
         <span className="badge-collection">MI CUENTA</span>
         <h1>Mis pedidos</h1>
-        <p>Consulta el estado de tus compras recientes, {user?.name || "Cliente"}.</p>
+        <p>Consulta el estado de tus compras y negociaciones.</p>
       </div>
 
       {cargandoPedidos ? (
-        <p>Cargando tus pedidos...</p>
+        <p>Cargando...</p>
       ) : misPedidos.length > 0 ? (
         <div className="table-container">
           <table className="admin-table">
@@ -65,36 +53,38 @@ function MisPedidos() {
                 const esRevision = pedido.pago_estado === "revision_cotizacion";
                 const esCotizacionEnviada = pedido.pago_estado === "cotizacion_enviada";
                 const estaCancelado = pedido.estado === "Cancelado";
+                const config = pedido.items?.find(i => i.es_personalizado)?.configuracion;
 
                 return (
-                  <tr key={pedido.id} style={{ background: esCotizacionEnviada ? "#f0fdf4" : estaCancelado ? "#fef2f2" : "transparent" }}>
+                  <tr key={pedido.id} style={{ background: esCotizacionEnviada ? "#f0fdf4" : estaCancelado ? "#fef2f2" : "transparent", opacity: estaCancelado ? 0.6 : 1 }}>
                     <td><strong>PED-{pedido.id.toString().padStart(3, '0')}</strong></td>
                     <td>{pedido.fecha}</td>
-                    <td className="total-col">
-                      {esRevision ? <span style={{ color: "#d97706" }}>En revisión</span> : pedido.total}
-                    </td>
+                    <td className="total-col">{esRevision ? "En revisión" : pedido.total}</td>
                     <td>
-                      <span className={`status-badge status-${pedido.estado.toLowerCase().replace(" ", "-")}`}>
-                        {pedido.estado}
-                      </span>
+                      <span className={`status-badge status-${pedido.estado.toLowerCase().replace(" ", "-")}`}>{pedido.estado}</span>
                     </td>
-                    <td>
-                      {esRevision ? (
-                        <span style={{ fontSize: "0.85rem", color: "#6b7280" }}>Esperando revisión del diseñador...</span>
-                      ) : esCotizacionEnviada ? (
-                        <div style={{ display: "flex", gap: "0.5rem" }}>
-                          <button onClick={() => handleAceptarCotizacion(pedido.id)} style={{ padding: "0.4rem 0.8rem", background: "#10b981", color: "white", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "bold" }}>Aceptar y Pagar</button>
-                          <button onClick={() => handleRechazarCotizacion(pedido.id)} style={{ padding: "0.4rem 0.8rem", background: "#ef4444", color: "white", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "bold" }}>Rechazar</button>
-                        </div>
-                      ) : (
+                    <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+                      
+                      {/* OJO PARA VER EL DISEÑO */}
+                      {config && (
                         <button 
-                          className="btn-ver-detalle" 
-                          onClick={() => setPedidoSeleccionado(pedido)}
-                          disabled={estaCancelado}
+                          onClick={() => setMostrarDiseno(config)}
+                          title="Ver mi diseño"
+                          style={{ background: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#4b5563" }}
                         >
-                          Ver seguimiento
+                          <IconoOjo />
                         </button>
                       )}
+
+                      {/* BOTÓN PARA ABRIR EL MODAL (CHAT / INFO) */}
+                      <button 
+                        onClick={() => setModalAbierto(pedido)}
+                        className="btn-ver-detalle"
+                        style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : "" }}
+                      >
+                        {esCotizacionEnviada ? "Revisar Propuesta" : "Ver / Chatear"}
+                      </button>
+
                     </td>
                   </tr>
                 );
@@ -103,16 +93,35 @@ function MisPedidos() {
           </table>
         </div>
       ) : (
-        <div className="empty-state">
-          <h3 className="empty-title">Aún no tienes pedidos</h3>
-        </div>
+        <div className="empty-state"><h3 className="empty-title">Aún no tienes pedidos</h3></div>
       )}
 
-      {pedidoSeleccionado && (
-        <PedidoDetalleCliente 
-          pedido={pedidoSeleccionado} 
-          onClose={() => setPedidoSeleccionado(null)}
-        />
+      {/* MODAL DE DISEÑO */}
+      {mostrarDiseno && <VisorDiseno config={mostrarDiseno} onClose={() => setMostrarDiseno(null)} />}
+
+      {/* MODAL DE CHAT Y ACCIÓN */}
+      {modalAbierto && (
+        <div className="modal-overlay" onClick={() => setModalAbierto(null)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: "600px" }}>
+            <button className="modal-close" onClick={() => setModalAbierto(null)}>×</button>
+            <h2 style={{ textAlign: "center", marginBottom: "1rem" }}>Pedido #{modalAbierto.id}</h2>
+            
+            {/* Acciones de Cotización */}
+            {modalAbierto.pago_estado === "cotizacion_enviada" && (
+              <div style={{ background: "#f0fdf4", padding: "1.5rem", borderRadius: "12px", marginBottom: "1.5rem", border: "1px solid #10b981", textAlign: "center" }}>
+                <h3 style={{ color: "#065f46", marginBottom: "0.5rem" }}>¡Tienes una propuesta!</h3>
+                <p style={{ color: "#047857", marginBottom: "1rem" }}>El diseñador ha cotizado tu playera en <strong>{modalAbierto.total}</strong>.</p>
+                <div style={{ display: "flex", gap: "1rem", justifyContent: "center" }}>
+                  <button onClick={() => handleAceptarCotizacion(modalAbierto.id)} style={{ padding: "0.6rem 1.5rem", background: "#10b981", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>Aceptar y Pagar</button>
+                  <button onClick={() => handleRechazarCotizacion(modalAbierto.id)} style={{ padding: "0.6rem 1.5rem", background: "#ef4444", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>Rechazar</button>
+                </div>
+              </div>
+            )}
+            
+            {/* Chat del pedido */}
+            <ChatPedido pedidoId={modalAbierto.id} />
+          </div>
+        </div>
       )}
     </main>
   );

@@ -1,0 +1,141 @@
+// src/components/ChatPedido.jsx
+import { useState, useEffect, useRef } from "react";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../context/AuthContext";
+
+function ChatPedido({ pedidoId }) {
+  const { user } = useAuth();
+  const [mensajes, setMensajes] = useState([]);
+  const [texto, setTexto] = useState("");
+  const [subiendo, setSubiendo] = useState(false);
+  const finRef = useRef(null);
+
+  // 1. Cargar mensajes iniciales
+  useEffect(() => {
+    const cargarMensajes = async () => {
+      const { data, error } = await supabase
+        .from("chat_mensajes")
+        .select("*, emisor:profiles(nombre)")
+        .eq("pedido_id", pedidoId)
+        .order("created_at", { ascending: true });
+        
+      if (data) setMensajes(data);
+      if (error) console.error("Error al cargar chat:", error);
+    };
+    cargarMensajes();
+
+    // 2. Suscripción en tiempo real
+    const sub = supabase.channel(`chat_${pedidoId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_mensajes', filter: `pedido_id=eq.${pedidoId}` }, async (payload) => {
+        // Cuando llega un mensaje nuevo, traemos los datos del emisor
+        const { data } = await supabase.from("profiles").select("nombre").eq("id", payload.new.emisor_id).single();
+        const mensajeCompleto = { ...payload.new, emisor: data };
+        
+        // Lo agregamos evitando duplicados
+        setMensajes(prev => {
+          if (prev.find(m => m.id === mensajeCompleto.id)) return prev;
+          return [...prev, mensajeCompleto];
+        });
+      }).subscribe();
+
+    return () => supabase.removeChannel(sub);
+  }, [pedidoId]);
+
+  useEffect(() => {
+    finRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [mensajes]);
+
+  const handleEnviar = async (e, archivo = null) => {
+    e?.preventDefault();
+    if (!texto.trim() && !archivo) return;
+    setSubiendo(true);
+
+    let imagenUrl = null;
+    if (archivo) {
+      const ext = archivo.name.split('.').pop();
+      const path = `chat/${pedidoId}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("chat_imagenes").upload(path, archivo);
+      if (!upErr) {
+        const { data } = supabase.storage.from("chat_imagenes").getPublicUrl(path);
+        imagenUrl = data.publicUrl;
+      } else {
+        alert("Error al subir imagen");
+      }
+    }
+
+    // Actualización optimista: Mostrar en pantalla inmediatamente
+    const mensajeTemporal = {
+      id: Date.now(), // ID temporal
+      emisor_id: user.id,
+      mensaje: texto,
+      imagen_url: imagenUrl,
+      emisor: { nombre: user.name },
+      created_at: new Date().toISOString()
+    };
+    setMensajes(prev => [...prev, mensajeTemporal]);
+    setTexto("");
+
+    // Guardar en base de datos
+    const { error } = await supabase.from("chat_mensajes").insert({
+      pedido_id: pedidoId,
+      emisor_id: user.id,
+      mensaje: texto,
+      imagen_url: imagenUrl
+    });
+
+    if (error) {
+      console.error("Error al enviar mensaje:", error);
+      alert("No se pudo enviar el mensaje. Revisa la consola.");
+    }
+    
+    setSubiendo(false);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "350px", background: "#f9fafb", borderRadius: "12px", border: "1px solid #e5e7eb", marginTop: "1rem" }}>
+      <div style={{ padding: "1rem", borderBottom: "1px solid #e5e7eb", background: "white", borderTopLeftRadius: "12px", borderTopRightRadius: "12px" }}>
+        <h3 style={{ margin: 0, fontSize: "1rem", color: "#374151" }}>💬 Comunicación del Pedido</h3>
+      </div>
+
+      <div style={{ flex: 1, padding: "1rem", overflowY: "auto", display: "flex", flexDirection: "column", gap: "1rem" }}>
+        {mensajes.length === 0 && <p style={{ textAlign: "center", color: "#9ca3af", fontSize: "0.9rem", marginTop: "1rem" }}>Aún no hay mensajes. Inicia la conversación.</p>}
+        {mensajes.map(msg => {
+          const esMio = msg.emisor_id === user.id;
+          return (
+            <div key={msg.id} style={{ alignSelf: esMio ? "flex-end" : "flex-start", maxWidth: "80%" }}>
+              <span style={{ fontSize: "0.7rem", color: "#9ca3af", display: "block", textAlign: esMio ? "right" : "left", marginBottom: "2px" }}>
+                {esMio ? "Tú" : (msg.emisor?.nombre || "Usuario")}
+              </span>
+              <div style={{ background: esMio ? "#4f46e5" : "white", color: esMio ? "white" : "#111827", padding: "0.75rem", borderRadius: "12px", borderBottomRightRadius: esMio ? "2px" : "12px", borderBottomLeftRadius: esMio ? "12px" : "2px", border: esMio ? "none" : "1px solid #e5e7eb" }}>
+                {msg.imagen_url && (
+                  <img src={msg.imagen_url} alt="Adjunto" style={{ maxWidth: "100%", borderRadius: "8px", marginBottom: msg.mensaje ? "0.5rem" : 0 }} />
+                )}
+                {msg.mensaje && <p style={{ margin: 0, fontSize: "0.9rem" }}>{msg.mensaje}</p>}
+              </div>
+            </div>
+          );
+        })}
+        <div ref={finRef} />
+      </div>
+
+      <form onSubmit={handleEnviar} style={{ padding: "0.75rem", borderTop: "1px solid #e5e7eb", display: "flex", gap: "0.5rem", background: "white", borderBottomLeftRadius: "12px", borderBottomRightRadius: "12px" }}>
+        <label style={{ cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", width: "40px", background: "#f3f4f6", borderRadius: "8px", border: "1px solid #d1d5db" }}>
+          📎
+          <input type="file" accept="image/*" onChange={(e) => handleEnviar(null, e.target.files[0])} style={{ display: "none" }} />
+        </label>
+        <input 
+          type="text" 
+          value={texto} 
+          onChange={(e) => setTexto(e.target.value)} 
+          placeholder="Escribe un mensaje..." 
+          style={{ flex: 1, padding: "0.5rem", borderRadius: "8px", border: "1px solid #d1d5db", outline: "none" }}
+        />
+        <button type="submit" disabled={subiendo} style={{ background: "#4f46e5", color: "white", border: "none", padding: "0 1rem", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>
+          Enviar
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export default ChatPedido;
