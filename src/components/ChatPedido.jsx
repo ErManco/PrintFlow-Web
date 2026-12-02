@@ -9,8 +9,10 @@ function ChatPedido({ pedidoId }) {
   const [subiendo, setSubiendo] = useState(false);
   const finRef = useRef(null);
 
-  // 1. Cargar mensajes iniciales
+  // 1. Cargar mensajes iniciales y suscribirse a cambios
   useEffect(() => {
+    let activo = true;
+
     const cargarMensajes = async () => {
       const { data, error } = await supabase
         .from("chat_mensajes")
@@ -18,36 +20,47 @@ function ChatPedido({ pedidoId }) {
         .eq("pedido_id", pedidoId)
         .order("created_at", { ascending: true });
         
-      if (data) setMensajes(data);
+      if (data && activo) setMensajes(data);
       if (error) console.error("Error al cargar chat:", error);
     };
     cargarMensajes();
 
-    // 2. Suscripción en tiempo real
-    const sub = supabase.channel(`chat_${pedidoId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_mensajes', filter: `pedido_id=eq.${pedidoId}` }, async (payload) => {
-        // Traemos los datos del emisor
-        const { data } = await supabase.from("profiles").select("nombre").eq("id", payload.new.emisor_id).single();
-        
-        // Si no encuentra el nombre, le pone "Usuario" o el nombre del usuario actual
-        const nombreEmisor = data?.nombre || (payload.new.emisor_id === user.id ? user.name : "Usuario");
-        const mensajeCompleto = { ...payload.new, emisor: { nombre: nombreEmisor } };
-        
-        // Lo agregamos evitando duplicados
-        setMensajes(prev => {
-          // Si el mensaje ya existe (porque lo insertamos optimistamente), no lo duplicamos
-          if (prev.find(m => m.id === mensajeCompleto.id)) return prev;
+    // Suscripción a tiempo real
+    const canal = supabase
+      .channel(`chat_pedido_${pedidoId}`) // Nombre único del canal
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "chat_mensajes", filter: `pedido_id=eq.${pedidoId}` },
+        async (payload) => {
+          if (!activo) return;
           
-          // Si el mensaje que llega es mío (pero se insertó con un ID temporal), lo reemplazamos
-          const sinTemporal = prev.filter(m => m.id !== mensajeCompleto.id && !(m.id > 1000000000 && m.emisor_id === user.id && m.mensaje === mensajeCompleto.mensaje));
-          
-          return [...sinTemporal, mensajeCompleto];
-        });
-      }).subscribe();
+          // Traemos el nombre del emisor
+          const { data } = await supabase.from("profiles").select("nombre").eq("id", payload.new.emisor_id).single();
+          const nombreEmisor = data?.nombre || "Usuario";
 
-    return () => supabase.removeChannel(sub);
-  }, [pedidoId, user.id, user.name]);
+          setMensajes((prev) => {
+            // Si el mensaje ya existe (porque lo enviamos nosotros), lo reemplazamos
+            const existe = prev.find((m) => m.id === payload.new.id);
+            if (existe) return prev;
 
+            // Quitamos el mensaje temporal (el que tiene ID de Date.now()) si es el mismo texto
+            const sinTemporales = prev.filter(
+              (m) => !(m.id > 1000000000 && m.emisor_id === payload.new.emisor_id && m.mensaje === payload.new.mensaje)
+            );
+
+            return [...sinTemporales, { ...payload.new, emisor: { nombre: nombreEmisor } }];
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      activo = false;
+      supabase.removeChannel(canal);
+    };
+  }, [pedidoId]); // Solo depende del pedidoId, evitando reconexiones innecesarias
+
+  // 3. Auto-scroll al último mensaje
   useEffect(() => {
     finRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [mensajes]);
@@ -65,34 +78,34 @@ function ChatPedido({ pedidoId }) {
       if (!upErr) {
         const { data } = supabase.storage.from("chat_imagenes").getPublicUrl(path);
         imagenUrl = data.publicUrl;
-      } else {
-        alert("Error al subir imagen");
       }
     }
 
-    // Actualización optimista: Mostrar en pantalla inmediatamente
+    const textoActual = texto;
+    setTexto("");
+
+    // Actualización optimista
     const mensajeTemporal = {
-      id: Date.now(), // ID temporal
+      id: Date.now(), // ID temporal positivo y grande
       emisor_id: user.id,
-      mensaje: texto,
+      mensaje: textoActual,
       imagen_url: imagenUrl,
       emisor: { nombre: user.name },
       created_at: new Date().toISOString()
     };
     setMensajes(prev => [...prev, mensajeTemporal]);
-    setTexto("");
 
     // Guardar en base de datos
     const { error } = await supabase.from("chat_mensajes").insert({
       pedido_id: pedidoId,
       emisor_id: user.id,
-      mensaje: texto,
+      mensaje: textoActual,
       imagen_url: imagenUrl
     });
 
     if (error) {
       console.error("Error al enviar mensaje:", error);
-      alert("No se pudo enviar el mensaje. Revisa la consola.");
+      alert("No se pudo enviar el mensaje.");
     }
     
     setSubiendo(false);
