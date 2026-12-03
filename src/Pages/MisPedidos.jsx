@@ -22,8 +22,16 @@ function MisPedidos() {
   };
 
   const handleRechazarCotizacion = async (idPedido) => {
-    if (!window.confirm("¿Seguro que deseas cancelar este pedido?")) return;
+    if (!window.confirm("¿Seguro que deseas cancelar este pedido? Esta acción no se puede deshacer y el registro se eliminará en unos días.")) return;
     await supabase.from("pedidos").update({ estado: "Cancelado", pago_estado: "cancelado" }).eq("id", idPedido);
+    
+    await supabase.from("chat_mensajes").insert({
+      pedido_id: idPedido,
+      emisor_id: user.id,
+      mensaje: "⚠️ El cliente ha rechazado la cotización y cancelado el pedido. Este chat y el pedido se eliminarán automáticamente en un lapso de 1 a 3 días.",
+      imagen_url: null
+    });
+
     recargarPedidos();
     setModalAbierto(null);
   };
@@ -80,9 +88,9 @@ function MisPedidos() {
                       <button 
                         onClick={() => setModalAbierto(pedido)}
                         className="btn-ver-detalle"
-                        style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : "" }}
+                        style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : estaCancelado ? "#f3f4f6" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : estaCancelado ? "#9ca3af" : "" }}
                       >
-                        {esCotizacionEnviada ? "Revisar Propuesta" : "Ver / Chatear"}
+                        {esCotizacionEnviada ? "Revisar Propuesta" : estaCancelado ? "Ver (Cancelado)" : "Ver / Chatear"}
                       </button>
 
                     </td>
@@ -117,11 +125,15 @@ function MisPedidos() {
 
             {modalAbierto.estado === "Cancelado" && (
               <div style={{ background: "#fef2f2", padding: "1rem", borderRadius: "12px", border: "1px solid #fecaca", marginBottom: "1.5rem", textAlign: "center", color: "#991b1b" }}>
-                <p style={{ margin: 0 }}>Este pedido fue cancelado. Si tienes dudas, por favor <a href="/contacto" style={{ color: "#991b1b", fontWeight: "bold" }}>contáctanos aquí</a>.</p>
+                <p style={{ margin: 0, fontWeight: "bold" }}>Este pedido fue cancelado.</p>
+                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>
+                  Si tienes dudas, por favor <a href="/contacto" style={{ color: "#991b1b", fontWeight: "bold" }}>contáctanos aquí</a>.
+                  <br/><br/>
+                  <em>⏳ Este registro se eliminará automáticamente en un lapso de 1 a 3 días.</em>
+                </p>
               </div>
             )}
             
-            {/* AQUÍ TAMBIÉN LE PASAMOS LA PROPIEDAD BLOQUEADO */}
             <ChatPedido 
               pedidoId={modalAbierto.id} 
               bloqueado={modalAbierto.estado === "Cancelado"} 

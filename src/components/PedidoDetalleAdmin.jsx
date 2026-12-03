@@ -49,27 +49,36 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   };
 
   const handleCancelarPedido = async () => {
-    const confirmar = window.confirm("¿Estás seguro de que deseas cancelar este pedido?");
+    const confirmar = window.confirm("¿Estás seguro de que deseas cancelar este pedido? Esta acción no se puede deshacer.");
     if (!confirmar) return;
 
     setCancelando(true);
     try {
-      await supabase.from("pedidos").update({ 
+      // 1. Primero actualizamos el estado del pedido
+      const { error: errPedido } = await supabase.from("pedidos").update({ 
         estado: "Cancelado", 
         pago_estado: "cancelado" 
       }).eq("id", pedido.id);
-      
-      await supabase.from("chat_mensajes").insert({
-        pedido_id: pedido.id,
-        emisor_id: pedido.cliente_id,
-        mensaje: "⚠️ Este pedido ha sido cancelado por el administrador. Si tienes dudas, por favor usa la sección de Contacto.",
-        imagen_url: null
-      });
 
+      if (errPedido) throw new Error("No se pudo actualizar el estado: " + errPedido.message);
+      
+      // 2. Luego intentamos insertar el mensaje en el chat
+      try {
+        await supabase.from("chat_mensajes").insert({
+          pedido_id: pedido.id,
+          emisor_id: pedido.cliente_id,
+          mensaje: "⚠️ Este pedido ha sido cancelado por el administrador. Si tienes dudas, por favor usa la sección de Contacto. Este chat y el pedido se eliminarán automáticamente en un lapso de 1 a 3 días.",
+          imagen_url: null
+        });
+      } catch (chatError) {
+        console.error("No se pudo enviar el mensaje automático al chat:", chatError);
+      }
+
+      alert("Pedido cancelado exitosamente.");
       recargarPedidos();
-      onClose(); // CIERRA EL MODAL INMEDIATAMENTE
+      onClose(); 
     } catch (error) {
-      alert("Error al cancelar: " + error.message);
+      alert(error.message);
     } finally {
       setCancelando(false);
     }
@@ -90,6 +99,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
         {estaCancelado && (
           <div style={{ background: "#fef2f2", padding: "1rem", borderRadius: "12px", border: "1px solid #fecaca", marginBottom: "1.5rem", textAlign: "center", color: "#991b1b" }}>
             <h3 style={{ margin: 0 }}>Este pedido ha sido cancelado</h3>
+            <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>⏳ Este registro se eliminará automáticamente en un lapso de 1 a 3 días.</p>
           </div>
         )}
 

@@ -63,7 +63,6 @@ function ChatPedido({ pedidoId, bloqueado = false }) {
   const handleEnviar = async (e, archivo = null) => {
     e?.preventDefault();
     
-    // DOBLE CANDADO DE SEGURIDAD
     if (bloqueado) {
       alert("No puedes enviar mensajes en un pedido cancelado.");
       return;
@@ -123,7 +122,7 @@ function ChatPedido({ pedidoId, bloqueado = false }) {
           
           {mensajes.map(msg => {
             const esMio = msg.emisor_id === user.id;
-            const esAviso = msg.mensaje?.includes("ha sido cancelado") || msg.mensaje?.includes("ha cancelado este pedido");
+            const esAviso = msg.mensaje?.includes("ha sido cancelado") || msg.mensaje?.includes("ha cancelado este pedido") || msg.mensaje?.includes("ha rechazado la cotización");
 
             if (esAviso) {
               return (
@@ -150,7 +149,6 @@ function ChatPedido({ pedidoId, bloqueado = false }) {
           <div ref={finRef} />
         </div>
 
-        {/* AQUÍ ESTÁ LA MAGIA DEL BLOQUEO VISUAL */}
         {bloqueado ? (
           <div style={{ padding: "1rem", borderTop: "1px solid #e5e7eb", background: "#f3f4f6", borderBottomLeftRadius: "12px", borderBottomRightRadius: "12px", textAlign: "center", color: "#6b7280", fontSize: "0.9rem" }}>
             🔒 Chat cerrado. Este pedido fue cancelado.
