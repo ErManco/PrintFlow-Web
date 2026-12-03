@@ -1,28 +1,67 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePedidos } from "../context/PedidosContext";
 import { useAuth } from "../context/AuthContext";
 import VisorDiseno, { IconoOjo } from "../components/VisorDiseno";
 import ChatPedido from "../components/ChatPedido";
 import { supabase } from "../lib/supabase";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 function MisPedidos() {
   const { pedidos, cargandoPedidos, recargarPedidos } = usePedidos();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams(); 
   
   const [modalAbierto, setModalAbierto] = useState(null);
   const [mostrarDiseno, setMostrarDiseno] = useState(null);
+  const [procesandoPago, setProcesandoPago] = useState(false);
+
+  useEffect(() => {
+    const pagoStatus = searchParams.get("pago");
+    const pedidoId = searchParams.get("pedido_id");
+    
+    if (pagoStatus === "exitoso" && pedidoId) {
+      supabase.from("pedidos").update({ 
+        pago_estado: "pagado", 
+        estado: "En proceso" 
+      }).eq("id", pedidoId).then(({ error }) => {
+        if (!error) {
+          alert("¡Pago exitoso! Tu pedido está en preparación.");
+          recargarPedidos();
+          navigate("/mis-pedidos", { replace: true });
+        }
+      });
+    } else if (pagoStatus === "cancelado") {
+      alert("El pago fue cancelado. Puedes intentarlo de nuevo.");
+      navigate("/mis-pedidos", { replace: true });
+    }
+  }, [searchParams, navigate, recargarPedidos]);
 
   const misPedidos = pedidos.filter(p => p.cliente_id === user?.id);
 
-  const handleAceptarCotizacion = async (idPedido) => {
-    await supabase.from("pedidos").update({ pago_estado: "pendiente" }).eq("id", idPedido);
-    alert("¡Cotización aceptada! Ya puedes proceder al pago.");
-    recargarPedidos();
-    setModalAbierto(null);
+  const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
+    setProcesandoPago(true);
+    try {
+      const functionName = 
+        metodo === "paypal" ? "crear-pago-paypal" : 
+        metodo === "mercadopago" ? "crear-pago-mercadopago" : 
+        "crear-pago-stripe";
+
+      const { data, error } = await supabase.functions.invoke(functionName, {
+        body: { pedido_id: idPedido },
+      });
+
+      if (error) throw new Error(error.message);
+      if (data.url) window.location.href = data.url;
+    } catch (error) {
+      alert("Error: " + error.message);
+    } finally {
+      setProcesandoPago(false);
+    }
   };
 
   const handleRechazarCotizacion = async (idPedido) => {
-    if (!window.confirm("¿Seguro que deseas cancelar este pedido? Esta acción no se puede deshacer y el registro se eliminará en unos días.")) return;
+    if (!window.confirm("¿Seguro que deseas cancelar este pedido? Esta acción no se puede deshacer.")) return;
     await supabase.from("pedidos").update({ estado: "Cancelado", pago_estado: "cancelado" }).eq("id", idPedido);
     
     await supabase.from("chat_mensajes").insert({
@@ -63,6 +102,7 @@ function MisPedidos() {
                 const esRevision = pedido.pago_estado === "revision_cotizacion";
                 const esCotizacionEnviada = pedido.pago_estado === "cotizacion_enviada";
                 const estaCancelado = pedido.estado === "Cancelado";
+                const estaPagado = pedido.pago_estado === "pagado";
                 const config = pedido.items?.find(i => i.es_personalizado)?.configuracion;
 
                 return (
@@ -72,15 +112,12 @@ function MisPedidos() {
                     <td className="total-col">{esRevision ? "En revisión" : pedido.total}</td>
                     <td>
                       <span className={`status-badge status-${pedido.estado.toLowerCase().replace(" ", "-")}`}>{pedido.estado}</span>
+                      {estaPagado && <span style={{display: "block", fontSize: "0.7rem", color: "#10b981", marginTop: "4px", fontWeight: "bold"}}>Pagado</span>}
                     </td>
                     <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                       
                       {config && (
-                        <button 
-                          onClick={() => setMostrarDiseno(config)}
-                          title="Ver mi diseño"
-                          style={{ background: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#4b5563" }}
-                        >
+                        <button onClick={() => setMostrarDiseno(config)} title="Ver diseño" style={{ background: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#4b5563" }}>
                           <IconoOjo />
                         </button>
                       )}
@@ -116,10 +153,30 @@ function MisPedidos() {
               <div style={{ background: "#f0fdf4", padding: "1.5rem", borderRadius: "12px", marginBottom: "1.5rem", border: "1px solid #10b981", textAlign: "center" }}>
                 <h3 style={{ color: "#065f46", marginBottom: "0.5rem" }}>¡Tienes una propuesta!</h3>
                 <p style={{ color: "#047857", marginBottom: "1rem" }}>El diseñador ha cotizado tu playera en <strong>{modalAbierto.total}</strong>.</p>
-                <div style={{ display: "flex", gap: "1rem", justifyContent: "center" }}>
-                  <button onClick={() => handleAceptarCotizacion(modalAbierto.id)} style={{ padding: "0.6rem 1.5rem", background: "#10b981", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>Aceptar y Pagar</button>
-                  <button onClick={() => handleRechazarCotizacion(modalAbierto.id)} style={{ padding: "0.6rem 1.5rem", background: "#ef4444", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>Rechazar</button>
+                <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap" }}>
+                  <button 
+                    onClick={() => handlePagarCotizacion(modalAbierto.id, "stripe")} 
+                    disabled={procesandoPago}
+                    style={{ padding: "0.6rem 1rem", background: "#635bff", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}
+                  >
+                    💳 Stripe
+                  </button>
+                  <button 
+                    onClick={() => handlePagarCotizacion(modalAbierto.id, "paypal")} 
+                    disabled={procesandoPago}
+                    style={{ padding: "0.6rem 1rem", background: "#0070ba", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}
+                  >
+                    🅿️ PayPal
+                  </button>
+                  <button 
+                    onClick={() => handlePagarCotizacion(modalAbierto.id, "mercadopago")} 
+                    disabled={procesandoPago}
+                    style={{ padding: "0.6rem 1rem", background: "#009ee3", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}
+                  >
+                    💙 Mercado Pago
+                  </button>
                 </div>
+                <button onClick={() => handleRechazarCotizacion(modalAbierto.id)} style={{ marginTop: "1rem", color: "#ef4444", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", textDecoration: "underline" }}>Rechazar propuesta</button>
               </div>
             )}
 
@@ -134,10 +191,7 @@ function MisPedidos() {
               </div>
             )}
             
-            <ChatPedido 
-              pedidoId={modalAbierto.id} 
-              bloqueado={modalAbierto.estado === "Cancelado"} 
-            />
+            <ChatPedido pedidoId={modalAbierto.id} bloqueado={modalAbierto.estado === "Cancelado"} />
           </div>
         </div>
       )}

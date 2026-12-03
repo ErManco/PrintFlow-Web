@@ -1,27 +1,22 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { usePedidos } from "../context/PedidosContext";
-import "./Pago.css";
+import { supabase } from "../lib/supabase";
 
 export default function Pago() {
   const { user } = useAuth();
   const { carrito, total, vaciarCarrito } = useCarrito();
   const { agregarPedido } = usePedidos();
-  const navigate = useNavigate();
-  
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState("");
+  const [metodo, setMetodo] = useState("stripe"); 
+  const [procesando, setProcesando] = useState(false);
 
   if (!carrito.length) return <Navigate to="/carrito" replace />;
 
   const handlePagar = async () => {
-    setOcupado(true);
-    setError("");
-
+    setProcesando(true);
     try {
-      // 1. Preparamos los artículos para guardarlos en la base de datos
       const articulosDB = carrito.map((item) => ({
         producto_id: Number(item.id) > 0 ? Number(item.id) : null,
         titulo: item.titulo,
@@ -33,53 +28,72 @@ export default function Pago() {
         configuracion: item.configuracion || null,
       }));
 
-      // 2. Creamos el pedido en Supabase a través del contexto
-      await agregarPedido({
+      const nuevoPedido = await agregarPedido({
         cliente_id: user.id,
         total: total,
-        estado: "Pendiente", // Aquí puedes poner "En proceso" si prefieres
-        pago_metodo: "tarjeta",
-        pago_estado: "simulado", // Para que sepas que no fue un pago real
+        estado: "Pendiente",
+        pago_metodo: metodo,
+        pago_estado: "pendiente",
         items: articulosDB
       });
 
-      // 3. Vaciamos el carrito y redirigimos
-      vaciarCarrito();
-      navigate("/mis-pedidos");
+      const functionName = 
+        metodo === "paypal" ? "crear-pago-paypal" : 
+        metodo === "mercadopago" ? "crear-pago-mercadopago" : 
+        "crear-pago-stripe";
 
+      const { data, error } = await supabase.functions.invoke(functionName, {
+        body: { pedido_id: nuevoPedido.id },
+      });
+
+      if (error) throw new Error(error.message);
+      
+      if (data.url) {
+        vaciarCarrito();
+        window.location.href = data.url; 
+      }
     } catch (err) {
-      setError(err.message || "Hubo un error al procesar el pedido.");
+      alert("Error al procesar el pago: " + err.message);
     } finally {
-      setOcupado(false);
+      setProcesando(false);
     }
   };
 
   return (
-    <main className="checkout-pago">
-      <Link to="/carrito">Volver al carrito</Link>
-      <div className="catalog-header"><h1>Confirmar Pedido</h1></div>
-      
-      <div style={{ display: "grid", gap: "1rem" }}>
-        <div style={{ padding: "2rem", border: "1px dashed #cbd5e1", borderRadius: "10px", background: "#f8fafc", textAlign: "center" }}>
-          <p style={{ marginBottom: "1rem", color: "#4b5563" }}>
-            El sistema de pagos con tarjeta está en mantenimiento.
-          </p>
-          <p style={{ fontSize: "1.2rem", marginBottom: "1.5rem" }}>
-            Total a pagar: <strong>${total.toFixed(2)} MXN</strong>
-          </p>
-          
-          <button 
-            type="button" 
-            className="btn-primary btn-large" 
-            disabled={ocupado}
-            onClick={handlePagar}
-            style={{ width: "100%", maxWidth: "300px" }}
-          >
-            {ocupado ? "Procesando..." : "Confirmar Pedido (Pago Simulado)"}
-          </button>
-        </div>
+    <main style={{ maxWidth: "600px", margin: "4rem auto", padding: "0 1rem" }}>
+      <div className="catalog-header" style={{ textAlign: "center" }}>
+        <h1>Finalizar Compra</h1>
+      </div>
+
+      <div style={{ background: "white", padding: "2rem", borderRadius: "16px", border: "1px solid #e5e7eb" }}>
+        <p style={{ fontSize: "1.2rem", marginBottom: "1.5rem", textAlign: "center" }}>Total a pagar: <strong>${total.toFixed(2)} MXN</strong></p>
         
-        {error && <div role="alert" style={{ color: "#ef4444", padding: "1rem", background: "#fef2f2", borderRadius: "8px" }}>{error}</div>}
+        <p style={{ marginBottom: "1rem", fontWeight: "bold" }}>Selecciona tu método de pago:</p>
+        
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginBottom: "2rem" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: "1rem", padding: "1rem", border: metodo === "stripe" ? "2px solid #4f46e5" : "1px solid #e5e7eb", borderRadius: "8px", cursor: "pointer", background: metodo === "stripe" ? "#f5f3ff" : "white" }}>
+            <input type="radio" name="pago" value="stripe" checked={metodo === "stripe"} onChange={() => setMetodo("stripe")} />
+            <span style={{ fontWeight: "bold" }}>💳 Tarjeta de Crédito / Débito (Stripe)</span>
+          </label>
+          
+          <label style={{ display: "flex", alignItems: "center", gap: "1rem", padding: "1rem", border: metodo === "paypal" ? "2px solid #4f46e5" : "1px solid #e5e7eb", borderRadius: "8px", cursor: "pointer", background: metodo === "paypal" ? "#f5f3ff" : "white" }}>
+            <input type="radio" name="pago" value="paypal" checked={metodo === "paypal"} onChange={() => setMetodo("paypal")} />
+            <span style={{ fontWeight: "bold" }}>🅿️ PayPal</span>
+          </label>
+          
+          <label style={{ display: "flex", alignItems: "center", gap: "1rem", padding: "1rem", border: metodo === "mercadopago" ? "2px solid #4f46e5" : "1px solid #e5e7eb", borderRadius: "8px", cursor: "pointer", background: metodo === "mercadopago" ? "#f5f3ff" : "white" }}>
+            <input type="radio" name="pago" value="mercadopago" checked={metodo === "mercadopago"} onChange={() => setMetodo("mercadopago")} />
+            <span style={{ fontWeight: "bold" }}>💙 Mercado Pago</span>
+          </label>
+        </div>
+
+        <button 
+          onClick={handlePagar}
+          disabled={procesando}
+          style={{ width: "100%", padding: "1rem", background: "#4f46e5", color: "white", border: "none", borderRadius: "8px", fontSize: "1.1rem", fontWeight: "bold", cursor: procesando ? "not-allowed" : "pointer" }}
+        >
+          {procesando ? "Redirigiendo..." : "Pagar"}
+        </button>
       </div>
     </main>
   );
