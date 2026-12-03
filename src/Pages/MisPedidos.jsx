@@ -18,12 +18,14 @@ function MisPedidos() {
     await supabase.from("pedidos").update({ pago_estado: "pendiente" }).eq("id", idPedido);
     alert("¡Cotización aceptada! Ya puedes proceder al pago.");
     recargarPedidos();
+    setModalAbierto(null);
   };
 
   const handleRechazarCotizacion = async (idPedido) => {
     if (!window.confirm("¿Seguro que deseas cancelar este pedido?")) return;
     await supabase.from("pedidos").update({ estado: "Cancelado", pago_estado: "cancelado" }).eq("id", idPedido);
     recargarPedidos();
+    setModalAbierto(null);
   };
 
   return (
@@ -65,7 +67,6 @@ function MisPedidos() {
                     </td>
                     <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                       
-                      {/* OJO PARA VER EL DISEÑO */}
                       {config && (
                         <button 
                           onClick={() => setMostrarDiseno(config)}
@@ -76,7 +77,6 @@ function MisPedidos() {
                         </button>
                       )}
 
-                      {/* BOTÓN PARA ABRIR EL MODAL (CHAT / INFO) */}
                       <button 
                         onClick={() => setModalAbierto(pedido)}
                         className="btn-ver-detalle"
@@ -96,18 +96,15 @@ function MisPedidos() {
         <div className="empty-state"><h3 className="empty-title">Aún no tienes pedidos</h3></div>
       )}
 
-      {/* MODAL DE DISEÑO */}
       {mostrarDiseno && <VisorDiseno config={mostrarDiseno} onClose={() => setMostrarDiseno(null)} />}
 
-      {/* MODAL DE CHAT Y ACCIÓN */}
       {modalAbierto && (
         <div className="modal-overlay" onClick={() => setModalAbierto(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: "600px" }}>
             <button className="modal-close" onClick={() => setModalAbierto(null)}>×</button>
             <h2 style={{ textAlign: "center", marginBottom: "1rem" }}>Pedido #{modalAbierto.id}</h2>
             
-            {/* Acciones de Cotización */}
-            {modalAbierto.pago_estado === "cotizacion_enviada" && (
+            {modalAbierto.pago_estado === "cotizacion_enviada" && modalAbierto.estado !== "Cancelado" && (
               <div style={{ background: "#f0fdf4", padding: "1.5rem", borderRadius: "12px", marginBottom: "1.5rem", border: "1px solid #10b981", textAlign: "center" }}>
                 <h3 style={{ color: "#065f46", marginBottom: "0.5rem" }}>¡Tienes una propuesta!</h3>
                 <p style={{ color: "#047857", marginBottom: "1rem" }}>El diseñador ha cotizado tu playera en <strong>{modalAbierto.total}</strong>.</p>
@@ -117,14 +114,23 @@ function MisPedidos() {
                 </div>
               </div>
             )}
+
+            {modalAbierto.estado === "Cancelado" && (
+              <div style={{ background: "#fef2f2", padding: "1rem", borderRadius: "12px", border: "1px solid #fecaca", marginBottom: "1.5rem", textAlign: "center", color: "#991b1b" }}>
+                <p style={{ margin: 0 }}>Este pedido fue cancelado. Si tienes dudas, por favor <a href="/contacto" style={{ color: "#991b1b", fontWeight: "bold" }}>contáctanos aquí</a>.</p>
+              </div>
+            )}
             
-            {/* Chat del pedido */}
-            <ChatPedido pedidoId={modalAbierto.id} />
+            {/* AQUÍ TAMBIÉN LE PASAMOS LA PROPIEDAD BLOQUEADO */}
+            <ChatPedido 
+              pedidoId={modalAbierto.id} 
+              bloqueado={modalAbierto.estado === "Cancelado"} 
+            />
           </div>
         </div>
       )}
     </main>
   );
-} 
+}
 
 export default MisPedidos;

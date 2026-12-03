@@ -24,6 +24,7 @@ import Carrito from "./Pages/Carrito";
 import Contacto from "./Pages/Contacto";
 import AdminProductos from "./Pages/AdminProductos";
 import Personalizar from "./Pages/Personalizar";
+import AdminMensajes from "./Pages/AdminMensajes";
 
 function RutaUsuario({
   children,
@@ -131,6 +132,14 @@ function App() {
           element={
             <RutaAdmin>
               <Clientes />
+            </RutaAdmin>
+          }
+        />
+        <Route
+          path="/admin/mensajes"
+          element={
+            <RutaAdmin>
+              <AdminMensajes />
             </RutaAdmin>
           }
         />
