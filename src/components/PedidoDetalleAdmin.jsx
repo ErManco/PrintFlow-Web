@@ -17,6 +17,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   const [guardandoPrecio, setGuardandoPrecio] = useState(false);
   const [mostrarDiseno, setMostrarDiseno] = useState(false);
   const [cancelando, setCancelando] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
 
   const indiceActual = PASOS.findIndex(p => p.id === pedido.estado);
   const pasoActualIndex = indiceActual !== -1 ? indiceActual : 0;
@@ -54,7 +55,6 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
     setCancelando(true);
     try {
-      // 1. Primero actualizamos el estado del pedido
       const { error: errPedido } = await supabase.from("pedidos").update({ 
         estado: "Cancelado", 
         pago_estado: "cancelado" 
@@ -62,7 +62,6 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
       if (errPedido) throw new Error("No se pudo actualizar el estado: " + errPedido.message);
       
-      // 2. Luego intentamos insertar el mensaje en el chat
       try {
         await supabase.from("chat_mensajes").insert({
           pedido_id: pedido.id,
@@ -81,6 +80,27 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
       alert(error.message);
     } finally {
       setCancelando(false);
+    }
+  };
+
+  const handleEliminarDefinitivamente = async () => {
+    const confirmar = window.confirm("⚠️ ATENCIÓN: ¿Estás seguro de que deseas eliminar este pedido definitivamente? Se borrarán el chat, las imágenes y el historial. Esta acción NO se puede deshacer.");
+    if (!confirmar) return;
+
+    setEliminando(true);
+    try {
+      // Al borrar el pedido, Supabase borrará en cascada los items y los mensajes del chat
+      const { error } = await supabase.from("pedidos").delete().eq("id", pedido.id);
+      
+      if (error) throw error;
+
+      alert("Pedido eliminado permanentemente.");
+      recargarPedidos();
+      onClose(); 
+    } catch (error) {
+      alert("Error al eliminar el pedido: " + error.message);
+    } finally {
+      setEliminando(false);
     }
   };
 
@@ -176,8 +196,11 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
         <ChatPedido pedidoId={pedido.id} bloqueado={estaCancelado} />
 
-        {!estaCancelado && pedido.estado !== "Entregado" && (
-          <div style={{ marginTop: "1.5rem", textAlign: "right", borderTop: "1px solid #e5e7eb", paddingTop: "1rem" }}>
+        {/* BOTONES DE ACCIÓN (Cancelar o Eliminar) */}
+        <div style={{ marginTop: "1.5rem", borderTop: "1px solid #e5e7eb", paddingTop: "1rem", display: "flex", justifyContent: "flex-end", gap: "1rem" }}>
+          
+          {/* Si NO está cancelado, mostramos el botón de Cancelar */}
+          {!estaCancelado && pedido.estado !== "Entregado" && (
             <button 
               onClick={handleCancelarPedido}
               disabled={cancelando}
@@ -187,8 +210,21 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
             >
               {cancelando ? "Cancelando..." : "Cancelar este Pedido"}
             </button>
-          </div>
-        )}
+          )}
+
+          {/* Si YA está cancelado, mostramos el botón de Eliminar Definitivamente */}
+          {estaCancelado && (
+            <button 
+              onClick={handleEliminarDefinitivamente}
+              disabled={eliminando}
+              style={{ background: "#991b1b", color: "white", border: "none", padding: "0.6rem 1.2rem", borderRadius: "8px", fontSize: "0.85rem", fontWeight: "bold", cursor: "pointer", transition: "all 0.2s", display: "flex", alignItems: "center", gap: "0.5rem" }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "#7f1d1d"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "#991b1b"; }}
+            >
+              {eliminando ? "Eliminando..." : "🗑️ Eliminar Definitivamente"}
+            </button>
+          )}
+        </div>
 
         {mostrarDiseno && config && <VisorDiseno config={config} onClose={() => setMostrarDiseno(false)} />}
       </div>
