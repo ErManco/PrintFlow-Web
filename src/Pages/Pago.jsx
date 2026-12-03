@@ -37,11 +37,11 @@ export default function Pago() {
         items: articulosDB
       });
 
-      // Nombres exactos de tus funciones en Supabase
+      // AQUÍ ESTÁ EL CAMBIO CON TUS NOMBRES REALES
       const functionName = 
-        metodo === "paypal" ? "Paypal" : 
-        metodo === "mercadopago" ? "MercadoPago" : 
-        "Stripe";
+        metodo === "paypal" ? "quick-responder" : 
+        metodo === "mercadopago" ? "MercadoPago" : // Cambia esto si MercadoPago también tiene nombre raro
+        "smooth-function"; // El nombre real de Stripe
 
       const { data, error } = await supabase.functions.invoke(functionName, {
         body: { pedido_id: nuevoPedido.id },
