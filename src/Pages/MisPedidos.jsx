@@ -42,10 +42,11 @@ function MisPedidos() {
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
     setProcesandoPago(true);
     try {
+      // Nombres exactos de tus funciones
       const functionName = 
-        metodo === "paypal" ? "crear-pago-paypal" : 
-        metodo === "mercadopago" ? "crear-pago-mercadopago" : 
-        "crear-pago-stripe";
+        metodo === "paypal" ? "Paypal" : 
+        metodo === "mercadopago" ? "MercadoPago" : 
+        "Stripe";
 
       const { data, error } = await supabase.functions.invoke(functionName, {
         body: { pedido_id: idPedido },
