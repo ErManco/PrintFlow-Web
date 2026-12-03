@@ -13,7 +13,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [cargando, setCargando] = useState(true);
 
-  // Carga el perfil (con role) a partir de un auth.user de Supabase
   const cargarPerfil = useCallback(async (authUser) => {
     if (!authUser) {
       setUser(null);
@@ -26,11 +25,11 @@ export function AuthProvider({ children }) {
       .single();
 
     if (error || !perfil) {
-      // Si no existe perfil (raro), lo construimos mínimo
       const fallback = {
         id: authUser.id,
         name: authUser.user_metadata?.nombre || authUser.email?.split("@")[0] || "Usuario",
         email: authUser.email,
+        telefono: authUser.user_metadata?.telefono || "",
         role: "client",
       };
       setUser(fallback);
@@ -48,7 +47,6 @@ export function AuthProvider({ children }) {
     return normalizado;
   }, []);
 
-  // Al montar: recuperar sesión activa
   useEffect(() => {
     let activo = true;
 
@@ -71,13 +69,9 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (error) {
-        return { success: false, message: traducirError(error.message) };
-      }
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return { success: false, message: traducirError(error.message) };
+      
       const perfil = await cargarPerfil(data.user);
       return { success: true, role: perfil?.role || "client" };
     } catch (e) {
@@ -86,19 +80,22 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const registrar = async (name, email, password) => {
+  const registrar = async (name, email, password, telefono) => {
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          data: { nombre: name, role: "client" },
+          data: { 
+            nombre: name, 
+            telefono: telefono, // <-- Enviamos el teléfono al trigger
+            role: "client" 
+          },
         },
       });
-      if (error) {
-        return { success: false, message: traducirError(error.message) };
-      }
-      // Si Supabase pide confirmación por email, data.session será null
+      
+      if (error) return { success: false, message: traducirError(error.message) };
+      
       if (!data.session) {
         return {
           success: true,
@@ -125,7 +122,6 @@ export function AuthProvider({ children }) {
   );
 }
 
-// Traduce errores comunes de Supabase al español
 function traducirError(msg) {
   const m = (msg || "").toLowerCase();
   if (m.includes("invalid login")) return "Correo o contraseña incorrectos.";

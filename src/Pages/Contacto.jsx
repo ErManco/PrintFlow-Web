@@ -49,7 +49,7 @@ function Contacto() {
             <div style={{ background: "white", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 4px rgba(0,0,0,0.05)" }}>📞</div>
             <div>
               <h4 style={{ margin: 0, fontSize: "0.95rem", color: "#111827" }}>Teléfono</h4>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#6b7280" }}>+52 (998) 308 5450</p>
+              <p style={{ margin: 0, fontSize: "0.85rem", color: "#6b7280" }}>+52 (998) 173 1070</p>
             </div>
           </div>
 
@@ -57,7 +57,7 @@ function Contacto() {
             <div style={{ background: "white", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 4px rgba(0,0,0,0.05)" }}>✉️</div>
             <div>
               <h4 style={{ margin: 0, fontSize: "0.95rem", color: "#111827" }}>Correo</h4>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#6b7280" }}>PrintFlow@Gmail.com</p>
+              <p style={{ margin: 0, fontSize: "0.85rem", color: "#6b7280" }}>PrintFlow98@Gmail.com</p>
             </div>
           </div>
         </div>

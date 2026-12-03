@@ -10,7 +10,6 @@ function Clientes() {
 
   useEffect(() => {
     const cargarClientes = async () => {
-      // Buscamos solo usuarios con rol "client" y traemos sus pedidos
       const { data, error } = await supabase
         .from("profiles")
         .select(`
@@ -20,12 +19,12 @@ function Clientes() {
         .eq("role", "client");
 
       if (!error && data) {
-        // Formateamos un poco los datos para que coincidan con lo que espera la vista
         const formateados = data.map(c => ({
           ...c,
-          id: c.id, // Usamos el UUID
+          id: c.id,
           nombre: c.nombre,
           correo: c.email,
+          telefono: c.telefono || "Sin teléfono", // Fallback por si no hay teléfono
           pedidos: c.pedidos || []
         }));
         setClientes(formateados);
@@ -83,7 +82,7 @@ function Clientes() {
               </div>
               <div className="cliente-info">
                 <h3>{cliente.nombre}</h3>
-                <p>📞 {cliente.telefono || "Sin teléfono"}</p>
+                <p>📞 {cliente.telefono}</p>
                 <p>✉️ {cliente.correo}</p>
               </div>
               <div className="cliente-pedidos-count">
