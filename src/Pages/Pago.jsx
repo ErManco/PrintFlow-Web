@@ -37,17 +37,22 @@ export default function Pago() {
         items: articulosDB
       });
 
-      // AQUÍ ESTÁ EL CAMBIO CON TUS NOMBRES REALES
+      // Nombres exactos de tus funciones en Supabase
       const functionName = 
         metodo === "paypal" ? "quick-responder" : 
-        metodo === "mercadopago" ? "MercadoPago" : // Cambia esto si MercadoPago también tiene nombre raro
-        "smooth-function"; // El nombre real de Stripe
+        metodo === "mercadopago" ? "MercadoPago" : 
+        "smooth-function";
 
       const { data, error } = await supabase.functions.invoke(functionName, {
         body: { pedido_id: nuevoPedido.id },
       });
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        // ESTO NOS DIRÁ EL ERROR REAL EN LA CONSOLA
+        const errorBody = await error.context?.json().catch(() => null);
+        console.error("Error detallado de Supabase:", errorBody);
+        throw new Error(errorBody?.mensaje || errorBody?.error || "Error interno del servidor de pagos.");
+      }
       
       if (data.url) {
         vaciarCarrito();
