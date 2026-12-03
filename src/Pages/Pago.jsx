@@ -28,16 +28,17 @@ export default function Pago() {
         configuracion: item.configuracion || null,
       }));
 
+      // 1. Guardamos el pedido con estado "esperando_pago"
       const nuevoPedido = await agregarPedido({
         cliente_id: user.id,
         total: total,
-        estado: "Pendiente",
+        estado: "esperando_pago", // <-- ESTADO INICIAL
         pago_metodo: metodo,
         pago_estado: "pendiente",
         items: articulosDB
       });
 
-      // Nombres exactos de tus funciones en Supabase
+      // 2. Llamamos a la pasarela
       const functionName = 
         metodo === "paypal" ? "quick-responder" : 
         metodo === "mercadopago" ? "MercadoPago" : 
@@ -48,14 +49,13 @@ export default function Pago() {
       });
 
       if (error) {
-        // ESTO NOS DIRÁ EL ERROR REAL EN LA CONSOLA
         const errorBody = await error.context?.json().catch(() => null);
-        console.error("Error detallado de Supabase:", errorBody);
         throw new Error(errorBody?.mensaje || errorBody?.error || "Error interno del servidor de pagos.");
       }
       
       if (data.url) {
-        vaciarCarrito();
+        // No vaciamos el carrito aquí todavía. 
+        // Lo vaciaremos cuando regresemos con el pago exitoso.
         window.location.href = data.url; 
       }
     } catch (err) {
@@ -65,6 +65,7 @@ export default function Pago() {
     }
   };
 
+  // ... (el resto del JSX se queda igual)
   return (
     <main style={{ maxWidth: "600px", margin: "4rem auto", padding: "0 1rem" }}>
       <div className="catalog-header" style={{ textAlign: "center" }}>

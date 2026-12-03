@@ -42,6 +42,7 @@ function MisPedidos() {
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
     setProcesandoPago(true);
     try {
+      // AQUÍ TAMBIÉN CAMBIAMOS LOS NOMBRES
       const functionName = 
         metodo === "paypal" ? "quick-responder" : 
         metodo === "mercadopago" ? "MercadoPago" : 
@@ -51,12 +52,7 @@ function MisPedidos() {
         body: { pedido_id: idPedido },
       });
 
-      if (error) {
-        const errorBody = await error.context?.json().catch(() => null);
-        console.error("Error detallado de Supabase:", errorBody);
-        throw new Error(errorBody?.mensaje || errorBody?.error || "Error interno del servidor de pagos.");
-      }
-      
+      if (error) throw new Error(error.message);
       if (data.url) window.location.href = data.url;
     } catch (error) {
       alert("Error: " + error.message);
