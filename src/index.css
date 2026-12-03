@@ -1496,3 +1496,93 @@ a { text-decoration: none; } /* Quita subrayados por defecto */
   border-color: #4f46e5;
   background-color: #f5f3ff;
 }
+/* =========================================
+   DISEÑO RESPONSIVE (Para móviles y tablets)
+   ========================================= */
+
+/* 1. Ajustes generales del Header */
+@media (max-width: 768px) {
+  header {
+    flex-direction: column;
+    padding: 1rem;
+  }
+  
+  .header-left {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  nav ul {
+    flex-wrap: wrap; /* Permite que los botones salten de línea */
+    justify-content: center;
+    gap: 1rem;
+    font-size: 0.85rem;
+  }
+
+  .header-right {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  /* 2. Ajustes de la página de inicio (Hero) */
+  .hero-section {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 2rem;
+    padding: 2rem 0;
+  }
+
+  .hero-content h1 {
+    font-size: 2.5rem;
+  }
+
+  /* 3. Ajustes del Catálogo */
+  .category-menu {
+    justify-content: center;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+}
+
+/* 4. Ajustes para el editor de Personalizar y AdminProductos (Las 2 columnas) */
+@media (max-width: 900px) {
+  /* Busca los estilos en línea y los sobreescribe */
+  main[style*="gridTemplateColumns: 1fr 1fr"],
+  main[style*="gridTemplateColumns: 320px 1fr"],
+  main[style*="gridTemplateColumns: 300px 1fr"] {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 1rem !important;
+  }
+
+  .editor-canvas-container {
+    padding: 1rem !important;
+  }
+
+  /* Las cajas del admin, carrito, etc. */
+  .table-container {
+    overflow-x: auto;
+  }
+}
+
+/* 5. Ajustes del carrito y tablas en móviles */
+@media (max-width: 600px) {
+  .catalog-header h1 {
+    font-size: 1.8rem;
+  }
+
+  .admin-table th, .admin-table td {
+    padding: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .modal-content {
+    padding: 1rem;
+    width: 95%;
+  }
+}

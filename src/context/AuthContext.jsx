@@ -50,12 +50,14 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let activo = true;
 
+    // 1. Revisamos si hay una sesión activa al cargar la página
     supabase.auth.getSession().then(async ({ data }) => {
       if (!activo) return;
       await cargarPerfil(data.session?.user || null);
       setCargando(false);
     });
 
+    // 2. Escuchamos cambios en la autenticación (login, logout, etc)
     const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (!activo) return;
       await cargarPerfil(session?.user || null);
@@ -88,7 +90,7 @@ export function AuthProvider({ children }) {
         options: {
           data: { 
             nombre: name, 
-            telefono: telefono, // <-- Enviamos el teléfono al trigger
+            telefono: telefono, 
             role: "client" 
           },
         },
@@ -111,8 +113,10 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
+    setCargando(true); // Evita el parpadeo al salir
     await supabase.auth.signOut();
     setUser(null);
+    setCargando(false);
   };
 
   return (
