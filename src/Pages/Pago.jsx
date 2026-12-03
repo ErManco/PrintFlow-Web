@@ -37,7 +37,7 @@ export default function Pago() {
         items: articulosDB
       });
 
-      // AQUÍ ESTÁ EL CAMBIO: Nombres exactos de tus funciones
+      // Nombres exactos de tus funciones en Supabase
       const functionName = 
         metodo === "paypal" ? "Paypal" : 
         metodo === "mercadopago" ? "MercadoPago" : 

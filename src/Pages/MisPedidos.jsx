@@ -42,7 +42,7 @@ function MisPedidos() {
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
     setProcesandoPago(true);
     try {
-      // Nombres exactos de tus funciones
+      // Nombres exactos de tus funciones en Supabase
       const functionName = 
         metodo === "paypal" ? "Paypal" : 
         metodo === "mercadopago" ? "MercadoPago" : 
