@@ -50,23 +50,25 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   };
 
   const handleCancelarPedido = async () => {
-    const confirmar = window.confirm("¿Estás seguro de que deseas cancelar este pedido? Esta acción no se puede deshacer.");
+    const confirmar = window.confirm("¿Estás seguro de que deseas cancelar este pedido?");
     if (!confirmar) return;
 
     setCancelando(true);
     try {
+      // 1. Primero actualizamos el estado del pedido a Cancelado
       const { error: errPedido } = await supabase.from("pedidos").update({ 
         estado: "Cancelado", 
         pago_estado: "cancelado" 
       }).eq("id", pedido.id);
 
-      if (errPedido) throw new Error("No se pudo actualizar el estado: " + errPedido.message);
+      if (errPedido) throw new Error("Error de base de datos: " + errPedido.message);
       
+      // 2. Luego insertamos el mensaje en el chat
       try {
         await supabase.from("chat_mensajes").insert({
           pedido_id: pedido.id,
           emisor_id: pedido.cliente_id,
-          mensaje: "⚠️ Este pedido ha sido cancelado por el administrador. Si tienes dudas, por favor usa la sección de Contacto. Este chat y el pedido se eliminarán automáticamente en un lapso de 1 a 3 días.",
+          mensaje: "⚠️ Este pedido ha sido cancelado por el administrador. Si tienes dudas, por favor usa la sección de Contacto. El registro se eliminará en unos días.",
           imagen_url: null
         });
       } catch (chatError) {
@@ -84,14 +86,12 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   };
 
   const handleEliminarDefinitivamente = async () => {
-    const confirmar = window.confirm("⚠️ ATENCIÓN: ¿Estás seguro de que deseas eliminar este pedido definitivamente? Se borrarán el chat, las imágenes y el historial. Esta acción NO se puede deshacer.");
+    const confirmar = window.confirm("⚠️ ATENCIÓN: ¿Estás seguro de que deseas eliminar este pedido definitivamente? Se borrarán el chat y el historial. Esta acción NO se puede deshacer.");
     if (!confirmar) return;
 
     setEliminando(true);
     try {
-      // Al borrar el pedido, Supabase borrará en cascada los items y los mensajes del chat
       const { error } = await supabase.from("pedidos").delete().eq("id", pedido.id);
-      
       if (error) throw error;
 
       alert("Pedido eliminado permanentemente.");
@@ -196,10 +196,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
         <ChatPedido pedidoId={pedido.id} bloqueado={estaCancelado} />
 
-        {/* BOTONES DE ACCIÓN (Cancelar o Eliminar) */}
         <div style={{ marginTop: "1.5rem", borderTop: "1px solid #e5e7eb", paddingTop: "1rem", display: "flex", justifyContent: "flex-end", gap: "1rem" }}>
-          
-          {/* Si NO está cancelado, mostramos el botón de Cancelar */}
           {!estaCancelado && pedido.estado !== "Entregado" && (
             <button 
               onClick={handleCancelarPedido}
@@ -212,7 +209,6 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
             </button>
           )}
 
-          {/* Si YA está cancelado, mostramos el botón de Eliminar Definitivamente */}
           {estaCancelado && (
             <button 
               onClick={handleEliminarDefinitivamente}
