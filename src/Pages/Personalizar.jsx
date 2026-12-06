@@ -1,18 +1,22 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCarrito } from "../context/CarritoContext";
 import { useAuth } from "../context/AuthContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
+import { usePedidos } from "../context/PedidosContext";
+import { supabase } from "../lib/supabase";
 
 function Personalizar() {
-  const { agregarAlCarrito } = useCarrito();
   const { user } = useAuth();
   const { mostrarNotificacion } = useNotificaciones();
+  const { recargarPedidos } = usePedidos();
   const navigate = useNavigate();
 
   const [colorPlayera, setColorPlayera] = useState("#ffffff");
   const [elementos, setElementos] = useState([]); 
   const [idActivo, setIdActivo] = useState(null); 
+  const [enviando, setEnviando] = useState(false);
+  const [enviado, setEnviado] = useState(false);
+  
   const contenedorRef = useRef(null);
 
   const agregarTexto = () => {
@@ -56,37 +60,74 @@ function Personalizar() {
     actualizarElementoActivo({ x, y });
   };
 
-  const handleSolicitarCotizacion = () => {
+  // --- NUEVO FLUJO: DIRECTO A BASE DE DATOS ---
+  const handleSolicitarCotizacion = async () => {
     if (!user) {
       mostrarNotificacion("Inicia sesión para guardar tu diseño.", "advertencia");
       return navigate("/login");
     }
     if (elementos.length === 0) return mostrarNotificacion("Agrega al menos un elemento a tu diseño.", "advertencia");
 
-    const solicitud = {
-      id: -1,
-      titulo: "Playera Personalizada",
-      descripcion: `Diseño con ${elementos.length} elementos`,
-      precio: "0", 
-      imagen: null, 
-      esPersonalizado: true,
-      esCotizacion: true,
-      configuracion: { colorPlayera, elementos }
-    };
+    setEnviando(true);
+    try {
+      // 1. Creamos el pedido directamente
+      const { data: nuevoPedido, error: errPedido } = await supabase
+        .from("pedidos")
+        .insert([{
+          cliente_id: user.id,
+          total: 0,
+          estado: "esperando_pago", // Lo ponemos como esperando para que no se vea como pagado aún
+          pago_estado: "revision_cotizacion",
+          pago_metodo: "cotizacion"
+        }])
+        .select()
+        .single();
 
-    agregarAlCarrito(solicitud, "M", null);
-    mostrarNotificacion("Solicitud de cotización enviada al carrito.", "exito");
-    navigate("/carrito");
+      if (errPedido) throw errPedido;
+
+      // 2. Guardamos el diseño en el item del pedido
+      await supabase.from("pedido_items").insert([{
+        pedido_id: nuevoPedido.id,
+        titulo: "Playera Personalizada (Solicitud)",
+        precio: 0,
+        cantidad: 1,
+        talla: "M",
+        es_personalizado: true,
+        configuracion: { colorPlayera, elementos }
+      }]);
+
+      recargarPedidos();
+      setEnviado(true);
+      mostrarNotificacion("Solicitud enviada. Revisa tu chat con el diseñador.", "exito");
+    } catch (error) {
+      mostrarNotificacion("Error al enviar tu diseño: " + error.message, "error");
+    } finally {
+      setEnviando(false);
+    }
   };
+
+  if (enviado) {
+    return (
+      <main style={{ maxWidth: "600px", margin: "4rem auto", padding: "2rem", textAlign: "center", background: "white", borderRadius: "24px", boxShadow: "0 10px 30px rgba(0,0,0,0.05)" }}>
+        <div style={{ fontSize: "4rem", marginBottom: "1rem" }}>🎨</div>
+        <h1 style={{ fontSize: "2rem", marginBottom: "1rem", color: "#111827" }}>¡Diseño enviado!</h1>
+        <p style={{ fontSize: "1.1rem", color: "#4b5563", lineHeight: "1.6", marginBottom: "2rem" }}>
+          Tu diseño ha sido recibido. Un diseñador de PrintFlow está revisando tu arte. 
+          Ve a "Mis Pedidos" para chatear con el diseñador y recibir tu cotización.
+        </p>
+        <button onClick={() => navigate("/mis-pedidos")} style={{ padding: "1rem 2rem", background: "#4f46e5", color: "white", border: "none", borderRadius: "8px", fontSize: "1rem", fontWeight: "bold", cursor: "pointer" }}>
+          Ir a Mis Pedidos y Chatear
+        </button>
+      </main>
+    );
+  }
 
   return (
     <main style={{ maxWidth: "1100px", margin: "0 auto", padding: "1rem", display: "grid", gridTemplateColumns: "300px 1fr", gap: "2rem", minHeight: "80vh" }}>
       
       <div style={{ background: "white", padding: "1.5rem", borderRadius: "16px", boxShadow: "0 4px 20px rgba(0,0,0,0.05)", display: "flex", flexDirection: "column", gap: "1rem", border: "1px solid #e5e7eb" }}>
-        
         <h2 style={{ fontSize: "1.1rem", fontWeight: "800", marginBottom: "0.5rem" }}>Herramientas</h2>
         <button onClick={agregarTexto} style={{ padding: "0.8rem", background: "#e0e7ff", color: "#4f46e5", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", fontSize: "0.9rem" }}>+ Agregar Texto</button>
-        
         <label style={{ padding: "0.8rem", background: "#f3f4f6", color: "#374151", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", textAlign: "center", border: "2px dashed #d1d5db", fontSize: "0.9rem" }}>
           + Subir Imagen
           <input type="file" accept="image/png" onChange={agregarImagen} style={{ display: "none" }} />
@@ -98,7 +139,6 @@ function Personalizar() {
               <h3 style={{ fontSize: "0.9rem", fontWeight: "bold" }}>Editar {elementoActivo.tipo}</h3>
               <button onClick={() => eliminarElemento(elementoActivo.id)} style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", fontSize: "0.8rem" }}>Eliminar</button>
             </div>
-
             {elementoActivo.tipo === "texto" && (
               <>
                 <input type="text" value={elementoActivo.contenido} onChange={(e) => actualizarElementoActivo({ contenido: e.target.value })} style={{ width: "100%", padding: "0.5rem", marginBottom: "0.5rem", border: "1px solid #ccc", borderRadius: "4px", fontSize: "0.9rem" }} />
@@ -138,7 +178,9 @@ function Personalizar() {
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
           <h2 style={{ fontSize: "1.3rem", fontWeight: "bold" }}>Lienzo de Diseño</h2>
-          <button onClick={handleSolicitarCotizacion} style={{ padding: "0.6rem 1.5rem", background: "#4f46e5", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", fontSize: "0.9rem" }}>Solicitar Cotización</button>
+          <button onClick={handleSolicitarCotizacion} disabled={enviando} style={{ padding: "0.6rem 1.5rem", background: enviando ? "#9ca3af" : "#4f46e5", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: enviando ? "not-allowed" : "pointer", fontSize: "0.9rem" }}>
+            {enviando ? "Enviando..." : "Solicitar Cotización"}
+          </button>
         </div>
 
         <div style={{ background: "#e5e7eb", flex: 1, borderRadius: "16px", display: "flex", justifyContent: "center", alignItems: "center", position: "relative", overflow: "hidden", padding: "2rem" }}>
