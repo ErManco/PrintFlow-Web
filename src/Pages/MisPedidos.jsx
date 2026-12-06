@@ -20,6 +20,7 @@ function MisPedidos() {
   const [mostrarDiseno, setMostrarDiseno] = useState(null);
   const [procesandoPago, setProcesandoPago] = useState(false);
 
+  // EFECTO PARA DETECTAR SI VIENE DE UN PAGO EXITOSO
   useEffect(() => {
     const pagoStatus = searchParams.get("pago");
     const pedidoId = searchParams.get("pedido_id");
@@ -27,7 +28,10 @@ function MisPedidos() {
     if (pagoStatus === "exitoso" && pedidoId) {
       supabase.from("pedidos").select("*, items:pedido_items(*)").eq("id", pedidoId).single().then(async ({ data: pedidoReal }) => {
         if (pedidoReal) {
+          // 1. Actualizamos el pedido a "Pendiente" y "Pagado"
           await supabase.from("pedidos").update({ estado: "Pendiente", pago_estado: "pagado" }).eq("id", pedidoId);
+          
+          // 2. Descontamos el stock de los productos
           for (const item of pedidoReal.items) {
             if (item.producto_id) {
               const { data: prod } = await supabase.from("productos").select("stock").eq("id", item.producto_id).single();
@@ -38,10 +42,11 @@ function MisPedidos() {
               }
             }
           }
+          
           vaciarCarrito();
           mostrarNotificacion("¡Pago exitoso! Tu pedido está en preparación.", "exito");
-          recargarPedidos();
-          navigate("/mis-pedidos", { replace: true });
+          recargarPedidos(); // Refrescamos la lista de pedidos
+          navigate("/mis-pedidos", { replace: true }); // Limpiamos la URL
         }
       });
     } else if (pagoStatus === "cancelado") {
@@ -50,16 +55,17 @@ function MisPedidos() {
     }
   }, [searchParams, navigate, recargarPedidos, vaciarCarrito, mostrarNotificacion]);
 
+  // FILTRO DE PEDIDOS: Mostramos todo excepto los que están esperando pago sin ser cotización
   const misPedidos = pedidos.filter(p => {
     if (p.cliente_id !== user?.id) return false;
     if (p.estado === "esperando_pago" && p.pago_estado !== "revision_cotizacion") return false;
     return true;
   });
 
-  // ABRIR MODAL Y RECARGAR PEDIDOS PARA TRAER EL TOTAL FRESCO
+  // FUNCIÓN PARA ABRIR EL MODAL Y REFRESCAR LOS DATOS
   const handleAbrirModal = (pedido) => {
     setModalAbierto(pedido);
-    recargarPedidos(); 
+    recargarPedidos(); // Refrescamos por si el admin acaba de cotizar
   };
 
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
@@ -132,6 +138,8 @@ function MisPedidos() {
                     </td>
                     <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                       {config && (<button onClick={() => setMostrarDiseno(config)} title="Ver diseño" style={{ background: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#4b5563" }}><IconoOjo /></button>)}
+                      
+                      {/* AQUÍ USAMOS handleAbrirModal PARA RECARGAR LOS DATOS AL ENTRAR AL CHAT */}
                       <button onClick={() => handleAbrirModal(pedido)} className="btn-ver-detalle" style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : estaCancelado ? "#f3f4f6" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : estaCancelado ? "#9ca3af" : "" }}>{esRevision ? "Ver estado" : esCotizacionEnviada ? "Revisar Propuesta" : estaCancelado ? "Ver (Cancelado)" : "Ver / Chatear"}</button>
                     </td>
                   </tr>
@@ -179,6 +187,7 @@ function MisPedidos() {
               </div>
             )}
             
+            {/* EL CHAT SIEMPRE SE MUESTRA */}
             <ChatPedido pedidoId={modalAbierto.id} bloqueado={modalAbierto.estado === "Cancelado"} />
           </div>
         </div>
