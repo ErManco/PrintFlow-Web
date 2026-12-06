@@ -17,6 +17,11 @@ export default function Pago() {
   if (!carrito.length) return <Navigate to="/carrito" replace />;
 
   const handlePagar = async () => {
+    if (total <= 0) {
+      mostrarNotificacion("El total del carrito es inválido (0).", "error");
+      return;
+    }
+
     setProcesando(true);
     try {
       const articulosDB = carrito.map((item) => ({

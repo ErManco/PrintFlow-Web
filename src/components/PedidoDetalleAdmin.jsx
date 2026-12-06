@@ -24,7 +24,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   const indiceActual = PASOS.findIndex(p => p.id === pedido.estado);
   const pasoActualIndex = indiceActual !== -1 ? indiceActual : 0;
   
-  const esCotizacion = pedido.pago_estado === "revision_cotizacion" || pedido.pago_estado === "cotizacion";
+  const esCotizacion = pedido.pago_estado === "revision_cotizacion" || pedido.pago_estado === "cotizacion_enviada";
   const estaCancelado = pedido.estado === "Cancelado";
   const itemPersonalizado = pedido.items?.find(i => i.es_personalizado);
   const config = itemPersonalizado?.configuracion;
@@ -35,7 +35,13 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
     setGuardandoPrecio(true);
     try {
-      await supabase.from("pedidos").update({ total: precioNum, pago_estado: "cotizacion_enviada", estado: "Pendiente" }).eq("id", pedido.id);
+      const { error } = await supabase
+        .from("pedidos")
+        .update({ total: precioNum, pago_estado: "cotizacion_enviada", estado: "Pendiente" })
+        .eq("id", pedido.id);
+
+      if (error) throw error;
+      
       mostrarNotificacion(`Cotización de $${precioNum.toFixed(2)} enviada.`, "exito");
       recargarPedidos(); 
       onClose(); 

@@ -50,16 +50,21 @@ function MisPedidos() {
     }
   }, [searchParams, navigate, recargarPedidos, vaciarCarrito, mostrarNotificacion]);
 
-  // FILTRO CORREGIDO: Solo ocultamos los pedidos que están esperando pago Y NO son de cotización
   const misPedidos = pedidos.filter(p => {
     if (p.cliente_id !== user?.id) return false;
-    // Si está esperando pago pero NO es una solicitud de cotización, lo ocultamos
     if (p.estado === "esperando_pago" && p.pago_estado !== "revision_cotizacion") return false;
-    // Mostramos todo lo demás (incluyendo revision_cotizacion)
     return true;
   });
 
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
+    // VALIDACIÓN EXTRA: Buscamos el pedido actual y verificamos que tenga un total > 0
+    const pedidoActual = pedidos.find(p => p.id === idPedido);
+    
+    if (!pedidoActual || Number(pedidoActual.total) <= 0) {
+      mostrarNotificacion("El pedido aún no tiene un precio asignado. Espera la cotización del administrador.", "advertencia");
+      return;
+    }
+
     setProcesandoPago(true);
     try {
       const functionName = metodo === "paypal" ? "quick-responder" : metodo === "mercadopago" ? "MercadoPago" : "smooth-function";
