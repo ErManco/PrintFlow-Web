@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { usePedidos } from "../context/PedidosContext";
 import { useAuth } from "../context/AuthContext";
+import { useCarrito } from "../context/CarritoContext";
 import VisorDiseno, { IconoOjo } from "../components/VisorDiseno";
 import ChatPedido from "../components/ChatPedido";
 import { supabase } from "../lib/supabase";
@@ -9,6 +10,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 function MisPedidos() {
   const { pedidos, cargandoPedidos, recargarPedidos } = usePedidos();
   const { user } = useAuth();
+  const { vaciarCarrito } = useCarrito(); 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams(); 
   
@@ -21,28 +23,47 @@ function MisPedidos() {
     const pedidoId = searchParams.get("pedido_id");
     
     if (pagoStatus === "exitoso" && pedidoId) {
-      supabase.from("pedidos").update({ 
-        pago_estado: "pagado", 
-        estado: "En proceso" 
-      }).eq("id", pedidoId).then(({ error }) => {
-        if (!error) {
+      // Buscamos el pedido con sus items para saber qué descontar
+      supabase.from("pedidos").select("*, items:pedido_items(*)").eq("id", pedidoId).single().then(async ({ data: pedidoReal }) => {
+        if (pedidoReal) {
+          // 1. Actualizamos el estado del pedido
+          await supabase.from("pedidos").update({ 
+            estado: "Pendiente", 
+            pago_estado: "pagado" 
+          }).eq("id", pedidoId);
+
+          // 2. Descontar Stock
+          for (const item of pedidoReal.items) {
+            if (item.producto_id) {
+              const { data: prod } = await supabase.from("productos").select("stock").eq("id", item.producto_id).single();
+              if (prod && prod.stock) {
+                const nuevoStock = { ...prod.stock };
+                nuevoStock[item.talla] = Math.max(0, (nuevoStock[item.talla] || 0) - item.cantidad);
+                await supabase.from("productos").update({ stock: nuevoStock }).eq("id", item.producto_id);
+              }
+            }
+          }
+
+          vaciarCarrito();
           alert("¡Pago exitoso! Tu pedido está en preparación.");
           recargarPedidos();
           navigate("/mis-pedidos", { replace: true });
         }
       });
     } else if (pagoStatus === "cancelado") {
-      alert("El pago fue cancelado. Puedes intentarlo de nuevo.");
+      alert("El pago fue cancelado. Tus productos siguen en el carrito.");
       navigate("/mis-pedidos", { replace: true });
     }
-  }, [searchParams, navigate, recargarPedidos]);
+  }, [searchParams, navigate, recargarPedidos, vaciarCarrito]);
 
-  const misPedidos = pedidos.filter(p => p.cliente_id === user?.id);
+  // FILTRAMOS: Solo mostramos los pedidos que NO estén en "esperando_pago"
+  const misPedidos = pedidos.filter(
+    p => p.cliente_id === user?.id && p.estado !== "esperando_pago"
+  );
 
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
     setProcesandoPago(true);
     try {
-      // AQUÍ TAMBIÉN CAMBIAMOS LOS NOMBRES
       const functionName = 
         metodo === "paypal" ? "quick-responder" : 
         metodo === "mercadopago" ? "MercadoPago" : 
@@ -52,7 +73,12 @@ function MisPedidos() {
         body: { pedido_id: idPedido },
       });
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        const errorBody = await error.context?.json().catch(() => null);
+        console.error("Error detallado de Supabase:", errorBody);
+        throw new Error(errorBody?.mensaje || errorBody?.error || "Error interno del servidor de pagos.");
+      }
+      
       if (data.url) window.location.href = data.url;
     } catch (error) {
       alert("Error: " + error.message);

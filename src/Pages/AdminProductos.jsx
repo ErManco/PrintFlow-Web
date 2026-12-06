@@ -14,8 +14,10 @@ function AdminProductos() {
   const [guardando, setGuardando] = useState(false);
   const [nuevoColor, setNuevoColor] = useState("#4f46e5");
   const [vistaPrevia, setVistaPrevia] = useState(null);
+  
+  // NUEVO ESTADO PARA EL INVENTARIO
+  const [stock, setStock] = useState({ S: 10, M: 10, L: 10, XL: 10 });
 
-  // Estados para el modal de categoría
   const [modalCategoria, setModalCategoria] = useState(false);
   const [nuevaCat, setNuevaCat] = useState("");
 
@@ -73,6 +75,7 @@ function AdminProductos() {
         ...formData,
         imagen: imagenGeneral || coloresData[coloresKeys[0]],
         colores: coloresData,
+        stock: stock // <-- Enviamos el stock
       });
       alert("¡Playera agregada al catálogo!");
       navigate("/catalogo");
@@ -83,7 +86,6 @@ function AdminProductos() {
     }
   };
 
-  // --- LÓGICA DEL CARRUSEL ---
   const opcionesVisor = [
     ...(imagenGeneral ? [{ tipo: 'general', label: 'General' }] : []),
     ...Object.keys(coloresData).map(hex => ({ tipo: 'color', hex, label: hex.toUpperCase() }))
@@ -131,23 +133,39 @@ function AdminProductos() {
               <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#374151" }}>Precio (MXN)</label>
               <input type="number" required value={formData.precio} onChange={(e) => setFormData({ ...formData, precio: e.target.value })} style={{ padding: "0.6rem", border: "1px solid #d1d5db", borderRadius: "6px", width: "100%", marginTop: "0.3rem" }} />
             </div>
-            
-            {/* SELECTOR DE CATEGORÍA CON BOTÓN + */}
             <div className="campo" style={{ margin: 0 }}>
               <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#374151" }}>Categoría</label>
               <div style={{ display: "flex", gap: "0.5rem" }}>
                 <select value={formData.categoria} required onChange={(e) => setFormData({ ...formData, categoria: e.target.value })} style={{ flex: 1, padding: "0.6rem", border: "1px solid #d1d5db", borderRadius: "6px", background: "white", marginTop: "0.3rem" }}>
                   {categorias.map((c) => <option key={c.id} value={c.nombre}>{c.nombre}</option>)}
                 </select>
-                <button type="button" onClick={() => setModalCategoria(true)} style={{ marginTop: "0.3rem", width: "40px", background: "#e0e7ff", color: "#4f46e5", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer", fontSize: "1.2rem" }}>
-                  +
-                </button>
+                <button type="button" onClick={() => setModalCategoria(true)} style={{ marginTop: "0.3rem", width: "40px", background: "#e0e7ff", color: "#4f46e5", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer", fontSize: "1.2rem" }}>+</button>
               </div>
             </div>
-
             <div className="campo" style={{ gridColumn: "1 / -1", margin: 0 }}>
               <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#374151" }}>Descripción</label>
               <textarea rows="2" required value={formData.descripcion} onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} placeholder="Describe el diseño..." style={{ padding: "0.6rem", border: "1px solid #d1d5db", borderRadius: "6px", width: "100%", marginTop: "0.3rem", resize: "none" }} />
+            </div>
+          </div>
+
+          <hr style={{ border: "none", borderTop: "1px solid #eee", margin: "0.5rem 0" }} />
+
+          {/* INVENTARIO */}
+          <div>
+            <label style={{ fontSize: "0.9rem", fontWeight: "bold", color: "#374151", display: "block", marginBottom: "0.5rem" }}>Stock por Talla</label>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "0.5rem" }}>
+              {["S", "M", "L", "XL"].map(talla => (
+                <div key={talla}>
+                  <label style={{ fontSize: "0.75rem", color: "#6b7280" }}>{talla}</label>
+                  <input 
+                    type="number" 
+                    min="0" 
+                    value={stock[talla] || 0} 
+                    onChange={(e) => setStock({...stock, [talla]: Number(e.target.value)})}
+                    style={{ width: "100%", padding: "0.4rem", border: "1px solid #d1d5db", borderRadius: "6px" }}
+                  />
+                </div>
+              ))}
             </div>
           </div>
 
@@ -157,9 +175,7 @@ function AdminProductos() {
             <label style={{ fontSize: "0.9rem", fontWeight: "bold", color: "#374151", display: "block", marginBottom: "0.5rem" }}>Añadir Color</label>
             <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
               <input type="color" value={nuevoColor} onChange={(e) => setNuevoColor(e.target.value)} style={{ width: "44px", height: "44px", padding: 0, border: "none", borderRadius: "6px", cursor: "pointer", background: "none" }} />
-              <button type="button" onClick={handleAgregarColor} style={{ flex: 1, height: "44px", background: "#e0e7ff", color: "#4f46e5", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
-                + Agregar Color
-              </button>
+              <button type="button" onClick={handleAgregarColor} style={{ flex: 1, height: "44px", background: "#e0e7ff", color: "#4f46e5", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>+ Agregar Color</button>
             </div>
           </div>
 
@@ -196,17 +212,13 @@ function AdminProductos() {
 
         {/* COLUMNA DERECHA: VISOR CON CARRUSEL */}
         <div style={{ background: "#e5e7eb", borderRadius: "16px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem", position: "relative" }}>
-          
           <div style={{ position: "absolute", top: "1.5rem", background: "white", padding: "0.5rem 1.5rem", borderRadius: "20px", boxShadow: "0 2px 5px rgba(0,0,0,0.1)", fontSize: "0.85rem", fontWeight: "bold", color: "#4f46e5", zIndex: 10 }}>
             {vistaPrevia?.tipo === 'general' ? "Imagen General" : vistaPrevia?.hex ? `Color: ${vistaPrevia.hex.toUpperCase()}` : "Vista Previa"}
           </div>
 
           <div style={{ width: "100%", height: "100%", minHeight: "400px", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-            
             {opcionesVisor.length > 1 && (
-              <button type="button" onClick={handleAnterior} style={{ position: "absolute", left: 0, background: "white", border: "none", borderRadius: "50%", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", zIndex: 10, fontSize: "1.2rem", color: "#4f46e5" }}>
-                ←
-              </button>
+              <button type="button" onClick={handleAnterior} style={{ position: "absolute", left: 0, background: "white", border: "none", borderRadius: "50%", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", zIndex: 10, fontSize: "1.2rem", color: "#4f46e5" }}>←</button>
             )}
 
             {imagenMostrada ? (
@@ -219,27 +231,17 @@ function AdminProductos() {
             )}
 
             {opcionesVisor.length > 1 && (
-              <button type="button" onClick={handleSiguiente} style={{ position: "absolute", right: 0, background: "white", border: "none", borderRadius: "50%", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", zIndex: 10, fontSize: "1.2rem", color: "#4f46e5" }}>
-                →
-              </button>
+              <button type="button" onClick={handleSiguiente} style={{ position: "absolute", right: 0, background: "white", border: "none", borderRadius: "50%", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", zIndex: 10, fontSize: "1.2rem", color: "#4f46e5" }}>→</button>
             )}
           </div>
         </div>
-
       </div>
 
-      {/* MODAL DE NUEVA CATEGORÍA */}
       {modalCategoria && (
         <div className="modal-overlay" onClick={() => setModalCategoria(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "400px", textAlign: "center" }}>
             <h2 style={{ marginBottom: "1rem", color: "#111827" }}>Nueva Categoría</h2>
-            <input 
-              type="text" 
-              value={nuevaCat} 
-              onChange={(e) => setNuevaCat(e.target.value)} 
-              placeholder="Ej. Anime, Retro..." 
-              style={{ width: "100%", padding: "0.8rem", border: "1px solid #d1d5db", borderRadius: "8px", marginBottom: "1rem", fontSize: "1rem" }}
-            />
+            <input type="text" value={nuevaCat} onChange={(e) => setNuevaCat(e.target.value)} placeholder="Ej. Anime, Retro..." style={{ width: "100%", padding: "0.8rem", border: "1px solid #d1d5db", borderRadius: "8px", marginBottom: "1rem", fontSize: "1rem" }} />
             <div style={{ display: "flex", gap: "1rem" }}>
               <button type="button" onClick={() => setModalCategoria(false)} style={{ flex: 1, padding: "0.8rem", background: "#f3f4f6", color: "#4b5563", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>Cancelar</button>
               <button type="button" onClick={async () => {
