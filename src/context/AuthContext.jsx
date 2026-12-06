@@ -50,14 +50,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let activo = true;
 
-    // 1. Revisamos si hay una sesión activa al cargar la página
     supabase.auth.getSession().then(async ({ data }) => {
       if (!activo) return;
       await cargarPerfil(data.session?.user || null);
       setCargando(false);
     });
 
-    // 2. Escuchamos cambios en la autenticación (login, logout, etc)
     const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (!activo) return;
       await cargarPerfil(session?.user || null);
@@ -84,6 +82,18 @@ export function AuthProvider({ children }) {
 
   const registrar = async (name, email, password, telefono) => {
     try {
+      // 1. Validación extra: Verificar si el correo ya existe en la tabla de perfiles
+      const { data: existe } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("email", email)
+        .maybeSingle();
+
+      if (existe) {
+        return { success: false, message: "Este correo electrónico ya está registrado. Por favor, inicia sesión." };
+      }
+
+      // 2. Intentamos registrar en Supabase Auth
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -96,7 +106,9 @@ export function AuthProvider({ children }) {
         },
       });
       
-      if (error) return { success: false, message: traducirError(error.message) };
+      if (error) {
+        return { success: false, message: traducirError(error.message) };
+      }
       
       if (!data.session) {
         return {
@@ -113,7 +125,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
-    setCargando(true); // Evita el parpadeo al salir
+    setCargando(true);
     await supabase.auth.signOut();
     setUser(null);
     setCargando(false);
@@ -128,10 +140,14 @@ export function AuthProvider({ children }) {
 
 function traducirError(msg) {
   const m = (msg || "").toLowerCase();
+  
+  if (m.includes("user already registered") || m.includes("already exists")) {
+    return "Este correo electrónico ya está registrado. Por favor, inicia sesión.";
+  }
   if (m.includes("invalid login")) return "Correo o contraseña incorrectos.";
-  if (m.includes("user already registered")) return "Ese correo ya está registrado.";
   if (m.includes("password")) return "La contraseña debe tener al menos 6 caracteres.";
   if (m.includes("email")) return "Correo electrónico inválido.";
+  
   return msg || "Error de autenticación.";
 }
 

@@ -20,7 +20,10 @@ function Registro() {
     setError("");
     setCargando(true);
 
-    const result = await registrar(name, email, password, telefono);
+    // Limpiamos el correo por si el usuario puso espacios en blanco o mayúsculas
+    const correoLimpio = email.trim().toLowerCase();
+
+    const result = await registrar(name, correoLimpio, password, telefono);
 
     if (!result.success) {
       setError(result.message);
@@ -36,7 +39,7 @@ function Registro() {
       return;
     }
 
-    const loginResult = await login(email, password);
+    const loginResult = await login(correoLimpio, password);
 
     if (loginResult.success) {
       mostrarNotificacion("¡Bienvenido a PrintFlow!", "exito");
@@ -56,7 +59,11 @@ function Registro() {
       </div>
 
       <form onSubmit={handleSubmit} className="login-form">
-        {error && <div className="error-msg">{error}</div>}
+        {error && (
+          <div className="error-msg" style={{ color: "#ef4444", background: "#fef2f2", padding: "0.75rem", borderRadius: "6px", marginBottom: "1rem", fontSize: "0.9rem", border: "1px solid #fecaca" }}>
+            {error}
+          </div>
+        )}
 
         <div className="campo">
           <label>Nombre completo</label>
