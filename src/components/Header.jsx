@@ -1,7 +1,6 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
-
 import logoIcono from "../assets/LogoPrintFlow3.png";
 import logoTexto from "../assets/LogoPrintFlow2.png";
 
@@ -38,8 +37,6 @@ function Header() {
           <ul>
             <li><NavLink to="/">Inicio</NavLink></li>
             <li><NavLink to="/catalogo">Catálogo</NavLink></li>
-            
-            {/* NUEVO: Enlace visible para todos */}
             <li><NavLink to="/personalizar" style={{ fontWeight: "bold", color: "#4f46e5" }}>✨ Personalizar</NavLink></li>
 
             {user?.role === "client" && (
@@ -48,9 +45,10 @@ function Header() {
 
             {user?.role === "admin" && (
               <>
-                <li><NavLink to="/pedidos">Gestión de Pedidos</NavLink></li>
+                <li><NavLink to="/pedidos">Pedidos</NavLink></li>
                 <li><NavLink to="/clientes">Clientes</NavLink></li>
                 <li><NavLink to="/admin/productos">Agregar Playera</NavLink></li>
+                <li><NavLink to="/admin/inventario">Inventario</NavLink></li> {/* <-- NUEVO ENLACE */}
                 <li><NavLink to="/admin/mensajes">Mensajes</NavLink></li>
               </>
             )}

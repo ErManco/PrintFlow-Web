@@ -19,23 +19,19 @@ import Contacto from "./Pages/Contacto";
 import AdminProductos from "./Pages/AdminProductos";
 import Personalizar from "./Pages/Personalizar";
 import AdminMensajes from "./Pages/AdminMensajes";
+import AdminInventario from "./Pages/AdminInventario"; // <-- NUEVA IMPORTACIÓN
 
 function RutaUsuario({ children }) {
   const { user, cargando } = useAuth();
-
-  // SI ESTÁ CARGANDO, ESPERAMOS. Si no, nos manda al login.
   if (cargando) return <p style={{ textAlign: "center", marginTop: "4rem" }}>Cargando...</p>;
   if (!user) return <Navigate to="/login" replace />;
-
   return children;
 }
 
 function RutaAdmin({ children }) {
   const { user, cargando } = useAuth();
-
   if (cargando) return <p style={{ textAlign: "center", marginTop: "4rem" }}>Cargando...</p>;
   if (!user || user.role !== "admin") return <Navigate to="/login" replace />;
-
   return children;
 }
 
@@ -43,7 +39,6 @@ function App() {
   return (
     <>
       <Header />
-
       <Routes>
         {/* Rutas públicas */}
         <Route path="/" element={<Inicio />} />
@@ -61,9 +56,10 @@ function App() {
 
         {/* Administrador */}
         <Route path="/clientes" element={<RutaAdmin><Clientes /></RutaAdmin>} />
-        <Route path="/admin/mensajes" element={<RutaAdmin><AdminMensajes /></RutaAdmin>} />
         <Route path="/pedidos" element={<RutaAdmin><Pedidos /></RutaAdmin>} />
         <Route path="/admin/productos" element={<RutaAdmin><AdminProductos /></RutaAdmin>} />
+        <Route path="/admin/mensajes" element={<RutaAdmin><AdminMensajes /></RutaAdmin>} />
+        <Route path="/admin/inventario" element={<RutaAdmin><AdminInventario /></RutaAdmin>} /> {/* <-- NUEVA RUTA */}
 
         {/* 404 */}
         <Route path="*" element={
@@ -72,7 +68,6 @@ function App() {
           </div>
         } />
       </Routes>
-
       <Footer />
     </>
   );
