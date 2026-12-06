@@ -26,28 +26,42 @@ function MisPedidos() {
     const pedidoId = searchParams.get("pedido_id");
     
     if (pagoStatus === "exitoso" && pedidoId) {
-      supabase.from("pedidos").select("*, items:pedido_items(*)").eq("id", pedidoId).single().then(async ({ data: pedidoReal }) => {
-        if (pedidoReal) {
-          // 1. Actualizamos el pedido a "Pendiente" y "Pagado"
-          await supabase.from("pedidos").update({ estado: "Pendiente", pago_estado: "pagado" }).eq("id", pedidoId);
-          
-          // 2. Descontamos el stock de los productos
-          for (const item of pedidoReal.items) {
-            if (item.producto_id) {
-              const { data: prod } = await supabase.from("productos").select("stock").eq("id", item.producto_id).single();
-              if (prod && prod.stock) {
-                const nuevoStock = { ...prod.stock };
-                nuevoStock[item.talla] = Math.max(0, (nuevoStock[item.talla] || 0) - item.cantidad);
-                await supabase.from("productos").update({ stock: nuevoStock }).eq("id", item.producto_id);
-              }
+      // 1. Primero verificamos que el pedido existe
+      supabase.from("pedidos").select("*, items:pedido_items(*)").eq("id", pedidoId).single().then(async ({ data: pedidoReal, error: errSelect }) => {
+        
+        if (errSelect || !pedidoReal) {
+          mostrarNotificacion("Error al buscar el pedido: " + (errSelect?.message || "No encontrado"), "error");
+          return;
+        }
+
+        // 2. Intentamos actualizar el pedido y capturamos cualquier error
+        const { error: errUpdate } = await supabase
+          .from("pedidos")
+          .update({ estado: "Pendiente", pago_estado: "pagado" })
+          .eq("id", pedidoId);
+
+        if (errUpdate) {
+          mostrarNotificacion("Error al actualizar el pedido: " + errUpdate.message, "error");
+          console.error("Error de RLS o update:", errUpdate);
+          return;
+        }
+        
+        // 3. Si todo salió bien, descontamos el stock
+        for (const item of pedidoReal.items) {
+          if (item.producto_id) {
+            const { data: prod } = await supabase.from("productos").select("stock").eq("id", item.producto_id).single();
+            if (prod && prod.stock) {
+              const nuevoStock = { ...prod.stock };
+              nuevoStock[item.talla] = Math.max(0, (nuevoStock[item.talla] || 0) - item.cantidad);
+              await supabase.from("productos").update({ stock: nuevoStock }).eq("id", item.producto_id);
             }
           }
-          
-          vaciarCarrito();
-          mostrarNotificacion("¡Pago exitoso! Tu pedido está en preparación.", "exito");
-          recargarPedidos(); // Refrescamos la lista de pedidos
-          navigate("/mis-pedidos", { replace: true }); // Limpiamos la URL
         }
+        
+        vaciarCarrito();
+        mostrarNotificacion("¡Pago exitoso! Tu pedido está en preparación.", "exito");
+        recargarPedidos();
+        navigate("/mis-pedidos", { replace: true });
       });
     } else if (pagoStatus === "cancelado") {
       mostrarNotificacion("El pago fue cancelado. Tus productos siguen en el carrito.", "advertencia");
