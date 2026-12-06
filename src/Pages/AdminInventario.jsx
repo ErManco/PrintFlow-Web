@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useProductos } from "../context/ProductosContext";
+import { useNotificaciones } from "../context/NotificacionesContext"; // <-- NUEVO
 import { supabase } from "../lib/supabase";
 
 function AdminInventario() {
-  // Traemos la función actualizarStockLocal
   const { productos, cargando, recargar, actualizarStockLocal } = useProductos();
+  const { mostrarNotificacion } = useNotificaciones(); // <-- NUEVO
   const [productoEditando, setProductoEditando] = useState(null);
   const [stockTemp, setStockTemp] = useState({});
   const [guardando, setGuardando] = useState(false);
@@ -24,13 +25,12 @@ function AdminInventario() {
 
       if (error) throw error;
 
-      // Actualizamos la lista local inmediatamente
       actualizarStockLocal(productoEditando.id, stockTemp);
       
-      alert("Stock actualizado correctamente.");
+      mostrarNotificacion("Stock actualizado correctamente.", "exito"); // <-- CAMBIO
       setProductoEditando(null);
     } catch (error) {
-      alert("Error al actualizar: " + error.message);
+      mostrarNotificacion("Error al actualizar: " + error.message, "error"); // <-- CAMBIO
     } finally {
       setGuardando(false);
     }
@@ -42,10 +42,10 @@ function AdminInventario() {
     try {
       const { error } = await supabase.from("productos").delete().eq("id", idProducto);
       if (error) throw error;
-      alert("Producto eliminado.");
-      recargar(); // Aquí sí recargamos para quitarlo de la lista
+      mostrarNotificacion("Producto eliminado.", "exito"); // <-- CAMBIO
+      recargar(); 
     } catch (error) {
-      alert("Error al eliminar: " + error.message);
+      mostrarNotificacion("Error al eliminar: " + error.message, "error"); // <-- CAMBIO
     }
   };
 
