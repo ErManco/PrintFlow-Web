@@ -3,7 +3,8 @@ import { useProductos } from "../context/ProductosContext";
 import { supabase } from "../lib/supabase";
 
 function AdminInventario() {
-  const { productos, cargando, recargar } = useProductos();
+  // Traemos la función actualizarStockLocal
+  const { productos, cargando, recargar, actualizarStockLocal } = useProductos();
   const [productoEditando, setProductoEditando] = useState(null);
   const [stockTemp, setStockTemp] = useState({});
   const [guardando, setGuardando] = useState(false);
@@ -23,9 +24,11 @@ function AdminInventario() {
 
       if (error) throw error;
 
+      // Actualizamos la lista local inmediatamente
+      actualizarStockLocal(productoEditando.id, stockTemp);
+      
       alert("Stock actualizado correctamente.");
       setProductoEditando(null);
-      recargar(); // Refrescamos la lista de productos
     } catch (error) {
       alert("Error al actualizar: " + error.message);
     } finally {
@@ -40,7 +43,7 @@ function AdminInventario() {
       const { error } = await supabase.from("productos").delete().eq("id", idProducto);
       if (error) throw error;
       alert("Producto eliminado.");
-      recargar();
+      recargar(); // Aquí sí recargamos para quitarlo de la lista
     } catch (error) {
       alert("Error al eliminar: " + error.message);
     }
@@ -109,7 +112,6 @@ function AdminInventario() {
         </table>
       </div>
 
-      {/* MODAL DE EDICIÓN */}
       {productoEditando && (
         <div className="modal-overlay" onClick={() => setProductoEditando(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: "400px" }}>

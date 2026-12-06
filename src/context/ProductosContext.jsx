@@ -9,7 +9,6 @@ import { supabase } from "../lib/supabase";
 
 const ProductosContext = createContext();
 
-// Normaliza lo que viene de Supabase a la forma que usa React
 function normalizarProducto(row) {
   let colores = row.colores || {};
   if (typeof colores === "string") {
@@ -30,6 +29,7 @@ function normalizarProducto(row) {
     imagen: row.imagen,
     colores,
     activo: row.activo,
+    stock: row.stock || { S: 10, M: 10, L: 10, XL: 10 }, // Aseguramos que siempre haya stock
   };
 }
 
@@ -58,14 +58,10 @@ export function ProductosProvider({ children }) {
     recargar();
   }, [recargar]);
 
-  // Sube una imagen (dataURL) al bucket "productos" y devuelve la URL pública
   const subirImagen = async (dataUrl, nombreArchivo) => {
     if (!dataUrl) return null;
-
-    // Si ya es una URL http(s), la regresamos tal cual
     if (dataUrl.startsWith("http")) return dataUrl;
 
-    // Convertir dataURL a Blob
     const resp = await fetch(dataUrl);
     const blob = await resp.blob();
     const ext = (blob.type.split("/")[1] || "png").replace("jpeg", "jpg");
@@ -82,7 +78,6 @@ export function ProductosProvider({ children }) {
   };
 
   const agregarProducto = async (nuevoProducto) => {
-    // 1. Resolver categoría_id (buscar por nombre si hace falta)
     let categoriaId = nuevoProducto.categoria_id;
     if (!categoriaId && nuevoProducto.categoria) {
       const { data: cat } = await supabase
@@ -93,19 +88,15 @@ export function ProductosProvider({ children }) {
       if (cat?.id) categoriaId = cat.id;
     }
 
-    // 2. Subir imágenes a Storage
     const imagenUrl = await subirImagen(nuevoProducto.imagen, "principal");
 
     const coloresFinales = {};
     if (nuevoProducto.colores) {
       for (const [hex, val] of Object.entries(nuevoProducto.colores)) {
-        coloresFinales[hex] = val
-          ? await subirImagen(val, `color-${hex.replace("#", "")}`)
-          : null;
+        coloresFinales[hex] = val ? await subirImagen(val, `color-${hex.replace("#", "")}`) : null;
       }
     }
 
-    // 3. Insertar en tabla
     const { data, error } = await supabase
       .from("productos")
       .insert({
@@ -116,6 +107,7 @@ export function ProductosProvider({ children }) {
         imagen: imagenUrl,
         colores: coloresFinales,
         activo: true,
+        stock: nuevoProducto.stock || { S: 10, M: 10, L: 10, XL: 10 }
       })
       .select("*, categoria:categorias(nombre)")
       .single();
@@ -127,9 +119,16 @@ export function ProductosProvider({ children }) {
     return normalizado;
   };
 
+  // NUEVA FUNCIÓN: Para actualizar solo el stock en memoria sin recargar todo
+  const actualizarStockLocal = (id, nuevoStock) => {
+    setProductos((prev) => 
+      prev.map(p => p.id === id ? { ...p, stock: nuevoStock } : p)
+    );
+  };
+
   return (
     <ProductosContext.Provider
-      value={{ productos, agregarProducto, recargar, cargando }}
+      value={{ productos, agregarProducto, recargar, cargando, actualizarStockLocal }}
     >
       {children}
     </ProductosContext.Provider>
