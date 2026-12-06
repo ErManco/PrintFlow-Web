@@ -50,7 +50,14 @@ function MisPedidos() {
     }
   }, [searchParams, navigate, recargarPedidos, vaciarCarrito, mostrarNotificacion]);
 
-  const misPedidos = pedidos.filter(p => p.cliente_id === user?.id && p.estado !== "esperando_pago");
+  // FILTRO CORREGIDO: Solo ocultamos los pedidos que están esperando pago Y NO son de cotización
+  const misPedidos = pedidos.filter(p => {
+    if (p.cliente_id !== user?.id) return false;
+    // Si está esperando pago pero NO es una solicitud de cotización, lo ocultamos
+    if (p.estado === "esperando_pago" && p.pago_estado !== "revision_cotizacion") return false;
+    // Mostramos todo lo demás (incluyendo revision_cotizacion)
+    return true;
+  });
 
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
     setProcesandoPago(true);
@@ -113,7 +120,7 @@ function MisPedidos() {
                     </td>
                     <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                       {config && (<button onClick={() => setMostrarDiseno(config)} title="Ver diseño" style={{ background: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#4b5563" }}><IconoOjo /></button>)}
-                      <button onClick={() => setModalAbierto(pedido)} className="btn-ver-detalle" style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : estaCancelado ? "#f3f4f6" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : estaCancelado ? "#9ca3af" : "" }}>{esCotizacionEnviada ? "Revisar Propuesta" : estaCancelado ? "Ver (Cancelado)" : "Ver / Chatear"}</button>
+                      <button onClick={() => setModalAbierto(pedido)} className="btn-ver-detalle" style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : estaCancelado ? "#f3f4f6" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : estaCancelado ? "#9ca3af" : "" }}>{esRevision ? "Ver estado" : esCotizacionEnviada ? "Revisar Propuesta" : estaCancelado ? "Ver (Cancelado)" : "Ver / Chatear"}</button>
                     </td>
                   </tr>
                 );
@@ -143,6 +150,13 @@ function MisPedidos() {
                   <button onClick={() => handlePagarCotizacion(modalAbierto.id, "mercadopago")} disabled={procesandoPago} style={{ padding: "0.6rem 1rem", background: "#009ee3", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>💙 Mercado Pago</button>
                 </div>
                 <button onClick={() => handleRechazarCotizacion(modalAbierto.id)} style={{ marginTop: "1rem", color: "#ef4444", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", textDecoration: "underline" }}>Rechazar propuesta</button>
+              </div>
+            )}
+
+            {modalAbierto.pago_estado === "revision_cotizacion" && (
+              <div style={{ background: "#fffbeb", padding: "1rem", borderRadius: "12px", border: "1px solid #f59e0b", marginBottom: "1.5rem", textAlign: "center", color: "#92400e" }}>
+                <p style={{ margin: 0, fontWeight: "bold" }}>Tu diseño está en revisión.</p>
+                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>Usa el chat de abajo para comunicarte con el diseñador mientras preparamos tu cotización.</p>
               </div>
             )}
 
