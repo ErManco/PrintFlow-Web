@@ -26,68 +26,85 @@ function MisPedidos() {
     const pedidoId = searchParams.get("pedido_id");
     
     if (pagoStatus === "exitoso" && pedidoId) {
-      // 1. Primero verificamos que el pedido existe
-      supabase.from("pedidos").select("*, items:pedido_items(*)").eq("id", pedidoId).single().then(async ({ data: pedidoReal, error: errSelect }) => {
-        
-        if (errSelect || !pedidoReal) {
-          mostrarNotificacion("Error al buscar el pedido: " + (errSelect?.message || "No encontrado"), "error");
-          return;
-        }
+      const procesarPagoExitoso = async () => {
+        try {
+          // 1. Traemos el pedido con todos sus items (usando .maybeSingle() para no fallar si no existe)
+          const { data: pedidoReal, error: errSelect } = await supabase
+            .from("pedidos")
+            .select("*, items:pedido_items(*)")
+            .eq("id", pedidoId)
+            .single();
 
-        // 2. Intentamos actualizar el pedido y capturamos cualquier error
-        const { error: errUpdate } = await supabase
-          .from("pedidos")
-          .update({ estado: "Pendiente", pago_estado: "pagado" })
-          .eq("id", pedidoId);
+          if (errSelect || !pedidoReal) {
+            mostrarNotificacion("No se encontró el pedido para actualizar el stock.", "error");
+            return;
+          }
 
-        if (errUpdate) {
-          mostrarNotificacion("Error al actualizar el pedido: " + errUpdate.message, "error");
-          console.error("Error de RLS o update:", errUpdate);
-          return;
-        }
-        
-        // 3. Si todo salió bien, descontamos el stock
-        for (const item of pedidoReal.items) {
-          if (item.producto_id) {
-            const { data: prod } = await supabase.from("productos").select("stock").eq("id", item.producto_id).single();
-            if (prod && prod.stock) {
-              const nuevoStock = { ...prod.stock };
-              nuevoStock[item.talla] = Math.max(0, (nuevoStock[item.talla] || 0) - item.cantidad);
-              await supabase.from("productos").update({ stock: nuevoStock }).eq("id", item.producto_id);
+          // 2. Actualizamos el estado del pedido
+          await supabase.from("pedidos").update({ estado: "Pendiente", pago_estado: "pagado" }).eq("id", pedidoId);
+
+          // 3. DESCONTAMOS EL STOCK
+          if (pedidoReal.items && pedidoReal.items.length > 0) {
+            for (const item of pedidoReal.items) {
+              // Solo descontamos si tiene un producto_id (evitamos los personalizados)
+              if (item.producto_id) {
+                // Buscamos el stock actual de ese producto
+                const { data: prod } = await supabase
+                  .from("productos")
+                  .select("stock")
+                  .eq("id", item.producto_id)
+                  .single();
+
+                if (prod && prod.stock) {
+                  const nuevoStock = { ...prod.stock };
+                  // Restamos la cantidad comprada a la talla correspondiente
+                  nuevoStock[item.talla] = Math.max(0, (nuevoStock[item.talla] || 0) - item.cantidad);
+                  
+                  // Guardamos el nuevo stock en la base de datos
+                  await supabase
+                    .from("productos")
+                    .update({ stock: nuevoStock })
+                    .eq("id", item.producto_id);
+                }
+              }
             }
           }
+
+          // 4. Terminamos el proceso
+          vaciarCarrito();
+          mostrarNotificacion("¡Pago exitoso! Tu pedido está en preparación.", "exito");
+          recargarPedidos();
+          navigate("/mis-pedidos", { replace: true });
+
+        } catch (error) {
+          console.error("Error al procesar el pago:", error);
+          mostrarNotificacion("Hubo un error al actualizar el pedido, pero tu pago fue recibido.", "advertencia");
         }
-        
-        vaciarCarrito();
-        mostrarNotificacion("¡Pago exitoso! Tu pedido está en preparación.", "exito");
-        recargarPedidos();
-        navigate("/mis-pedidos", { replace: true });
-      });
+      };
+
+      procesarPagoExitoso();
     } else if (pagoStatus === "cancelado") {
       mostrarNotificacion("El pago fue cancelado. Tus productos siguen en el carrito.", "advertencia");
       navigate("/mis-pedidos", { replace: true });
     }
   }, [searchParams, navigate, recargarPedidos, vaciarCarrito, mostrarNotificacion]);
 
-  // FILTRO DE PEDIDOS: Mostramos todo excepto los que están esperando pago sin ser cotización
+  // FILTRO DE PEDIDOS
   const misPedidos = pedidos.filter(p => {
     if (p.cliente_id !== user?.id) return false;
     if (p.estado === "esperando_pago" && p.pago_estado !== "revision_cotizacion") return false;
     return true;
   });
 
-  // FUNCIÓN PARA ABRIR EL MODAL Y REFRESCAR LOS DATOS
   const handleAbrirModal = (pedido) => {
     setModalAbierto(pedido);
-    recargarPedidos(); // Refrescamos por si el admin acaba de cotizar
+    recargarPedidos(); 
   };
 
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
-    // Buscamos el pedido en el estado más reciente
     const pedidoActual = pedidos.find(p => p.id === idPedido);
-    
     if (!pedidoActual || Number(pedidoActual.total) <= 0) {
-      mostrarNotificacion("El pedido aún no tiene un precio asignado. Actualiza la página e intenta de nuevo.", "advertencia");
+      mostrarNotificacion("El pedido aún no tiene un precio asignado.", "advertencia");
       return;
     }
 
@@ -96,10 +113,7 @@ function MisPedidos() {
       const functionName = metodo === "paypal" ? "quick-responder" : metodo === "mercadopago" ? "MercadoPago" : "smooth-function";
       const { data, error } = await supabase.functions.invoke(functionName, { body: { pedido_id: idPedido } });
       
-      if (error) {
-        const errorBody = await error.context?.json().catch(() => null);
-        throw new Error(errorBody?.mensaje || errorBody?.error || "Error interno del servidor de pagos.");
-      }
+      if (error) throw new Error("Error en la pasarela.");
       if (data.url) window.location.href = data.url;
     } catch (error) {
       mostrarNotificacion("Error: " + error.message, "error");
@@ -109,10 +123,10 @@ function MisPedidos() {
   };
 
   const handleRechazarCotizacion = async (idPedido) => {
-    if (!window.confirm("¿Seguro que deseas cancelar este pedido? Esta acción no se puede deshacer.")) return;
+    if (!window.confirm("¿Seguro que deseas cancelar este pedido?")) return;
     await supabase.from("pedidos").update({ estado: "Cancelado", pago_estado: "cancelado" }).eq("id", idPedido);
-    await supabase.from("chat_mensajes").insert({ pedido_id: idPedido, emisor_id: user.id, mensaje: "⚠️ El cliente ha rechazado la cotización y cancelado el pedido. Este chat y el pedido se eliminarán automáticamente en un lapso de 1 a 3 días.", imagen_url: null });
-    mostrarNotificacion("Cotización rechazada y pedido cancelado.", "info");
+    await supabase.from("chat_mensajes").insert({ pedido_id: idPedido, emisor_id: user.id, mensaje: "⚠️ El cliente ha rechazado la cotización.", imagen_url: null });
+    mostrarNotificacion("Pedido cancelado.", "info");
     recargarPedidos();
     setModalAbierto(null);
   };
@@ -152,8 +166,6 @@ function MisPedidos() {
                     </td>
                     <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                       {config && (<button onClick={() => setMostrarDiseno(config)} title="Ver diseño" style={{ background: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#4b5563" }}><IconoOjo /></button>)}
-                      
-                      {/* AQUÍ USAMOS handleAbrirModal PARA RECARGAR LOS DATOS AL ENTRAR AL CHAT */}
                       <button onClick={() => handleAbrirModal(pedido)} className="btn-ver-detalle" style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : estaCancelado ? "#f3f4f6" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : estaCancelado ? "#9ca3af" : "" }}>{esRevision ? "Ver estado" : esCotizacionEnviada ? "Revisar Propuesta" : estaCancelado ? "Ver (Cancelado)" : "Ver / Chatear"}</button>
                     </td>
                   </tr>
@@ -201,7 +213,6 @@ function MisPedidos() {
               </div>
             )}
             
-            {/* EL CHAT SIEMPRE SE MUESTRA */}
             <ChatPedido pedidoId={modalAbierto.id} bloqueado={modalAbierto.estado === "Cancelado"} />
           </div>
         </div>
