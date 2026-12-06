@@ -40,7 +40,7 @@ function Header() {
           <ul>
             <li><NavLink to="/">Inicio</NavLink></li>
             <li><NavLink to="/catalogo">Catálogo</NavLink></li>
-            <li><NavLink to="/personalizar" style={{ fontWeight: "bold", color: "#4f46e5" }}>✨ Personalizar</NavLink></li>
+            <li><NavLink to="/personalizar">Personalizar</NavLink></li>
 
             {user?.role === "client" && (
               <li><NavLink to="/mis-pedidos">Mis pedidos</NavLink></li>
