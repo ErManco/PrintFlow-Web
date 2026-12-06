@@ -20,6 +20,9 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   const [mostrarDiseno, setMostrarDiseno] = useState(false);
   const [cancelando, setCancelando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+  
+  // Estado para el modal de confirmación de cancelación
+  const [confirmarCancelacion, setConfirmarCancelacion] = useState(false);
 
   const indiceActual = PASOS.findIndex(p => p.id === pedido.estado);
   const pasoActualIndex = indiceActual !== -1 ? indiceActual : 0;
@@ -35,7 +38,6 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
     setGuardandoPrecio(true);
     try {
-      // 1. Actualizamos el total del pedido
       const { error: errPedido } = await supabase
         .from("pedidos")
         .update({ total: precioNum, pago_estado: "cotizacion_enviada", estado: "Pendiente" })
@@ -43,7 +45,6 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
       if (errPedido) throw errPedido;
 
-      // 2. ACTUALIZAMOS EL PRECIO DE LOS ITEMS ASOCIADOS (¡Esto era lo que faltaba!)
       const { error: errItems } = await supabase
         .from("pedido_items")
         .update({ precio: precioNum })
@@ -62,7 +63,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   };
 
   const handleCancelarPedido = async () => {
-    if (!window.confirm("¿Estás seguro de que deseas cancelar este pedido? Esta acción no se puede deshacer.")) return;
+    setConfirmarCancelacion(false); // Cerramos el mini-modal
     setCancelando(true);
     try {
       const { error: errPedido } = await supabase.from("pedidos").update({ estado: "Cancelado", pago_estado: "cancelado" }).eq("id", pedido.id);
@@ -84,7 +85,6 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   };
 
   const handleEliminarDefinitivamente = async () => {
-    if (!window.confirm("⚠️ ATENCIÓN: ¿Estás seguro de que deseas eliminar este pedido definitivamente?")) return;
     setEliminando(true);
     try {
       const { error } = await supabase.from("pedidos").delete().eq("id", pedido.id);
@@ -142,9 +142,28 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
         <ChatPedido pedidoId={pedido.id} bloqueado={estaCancelado} />
 
         <div style={{ marginTop: "1.5rem", borderTop: "1px solid #e5e7eb", paddingTop: "1rem", display: "flex", justifyContent: "flex-end", gap: "1rem" }}>
-          {!estaCancelado && pedido.estado !== "Entregado" && (<button onClick={handleCancelarPedido} disabled={cancelando} style={{ background: "transparent", color: "#ef4444", border: "1px solid #ef4444", padding: "0.5rem 1rem", borderRadius: "8px", fontSize: "0.85rem", fontWeight: "bold", cursor: "pointer", transition: "all 0.2s" }} onMouseEnter={(e) => { e.currentTarget.style.background = "#fef2f2"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>{cancelando ? "Cancelando..." : "Cancelar este Pedido"}</button>)}
-          {estaCancelado && (<button onClick={handleEliminarDefinitivamente} disabled={eliminando} style={{ background: "#991b1b", color: "white", border: "none", padding: "0.6rem 1.2rem", borderRadius: "8px", fontSize: "0.85rem", fontWeight: "bold", cursor: "pointer", transition: "all 0.2s", display: "flex", alignItems: "center", gap: "0.5rem" }} onMouseEnter={(e) => { e.currentTarget.style.background = "#7f1d1d"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "#991b1b"; }}>{eliminando ? "Eliminando..." : "🗑️ Eliminar Definitivamente"}</button>)}
+          {!estaCancelado && pedido.estado !== "Entregado" && (
+            <button onClick={() => setConfirmarCancelacion(true)} disabled={cancelando} style={{ background: "transparent", color: "#ef4444", border: "1px solid #ef4444", padding: "0.5rem 1rem", borderRadius: "8px", fontSize: "0.85rem", fontWeight: "bold", cursor: "pointer", transition: "all 0.2s" }} onMouseEnter={(e) => { e.currentTarget.style.background = "#fef2f2"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>{cancelando ? "Cancelando..." : "Cancelar este Pedido"}</button>
+          )}
+          {estaCancelado && (
+            <button onClick={handleEliminarDefinitivamente} disabled={eliminando} style={{ background: "#991b1b", color: "white", border: "none", padding: "0.6rem 1.2rem", borderRadius: "8px", fontSize: "0.85rem", fontWeight: "bold", cursor: "pointer", transition: "all 0.2s", display: "flex", alignItems: "center", gap: "0.5rem" }} onMouseEnter={(e) => { e.currentTarget.style.background = "#7f1d1d"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "#991b1b"; }}>{eliminando ? "Eliminando..." : "🗑️ Eliminar Definitivamente"}</button>
+          )}
         </div>
+
+        {/* MINI-MODAL DE CONFIRMACIÓN DE CANCELACIÓN */}
+        {confirmarCancelacion && (
+          <div style={{ position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", background: "rgba(0,0,0,0.5)", zIndex: 10000, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ background: "white", padding: "2rem", borderRadius: "16px", maxWidth: "400px", textAlign: "center", boxShadow: "0 10px 30px rgba(0,0,0,0.2)" }}>
+              <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>⚠️</div>
+              <h3 style={{ color: "#111827", marginBottom: "0.5rem" }}>¿Cancelar este pedido?</h3>
+              <p style={{ color: "#6b7280", fontSize: "0.9rem", marginBottom: "1.5rem" }}>Esta acción no se puede deshacer. El cliente será notificado.</p>
+              <div style={{ display: "flex", gap: "1rem" }}>
+                <button onClick={() => setConfirmarCancelacion(false)} style={{ flex: 1, padding: "0.8rem", background: "#f3f4f6", color: "#4b5563", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>Cancelar</button>
+                <button onClick={handleCancelarPedido} style={{ flex: 1, padding: "0.8rem", background: "#ef4444", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>Sí, cancelar</button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {mostrarDiseno && config && <VisorDiseno config={config} onClose={() => setMostrarDiseno(false)} />}
       </div>
