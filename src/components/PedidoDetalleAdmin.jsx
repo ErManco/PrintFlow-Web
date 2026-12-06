@@ -31,29 +31,38 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
   const handleAsignarPrecio = async () => {
     const precioNum = parseFloat(precioCotizacion);
-    if (isNaN(precioNum) || precioNum <= 0) return mostrarNotificacion("Ingresa un precio válido.", "advertencia");
+    if (isNaN(precioNum) || precioNum <= 0) return mostrarNotificacion("Ingresa un precio válido mayor a 0.", "advertencia");
 
     setGuardandoPrecio(true);
     try {
-      const { error } = await supabase
+      // 1. Actualizamos el total del pedido
+      const { error: errPedido } = await supabase
         .from("pedidos")
         .update({ total: precioNum, pago_estado: "cotizacion_enviada", estado: "Pendiente" })
         .eq("id", pedido.id);
 
-      if (error) throw error;
+      if (errPedido) throw errPedido;
+
+      // 2. ACTUALIZAMOS EL PRECIO DE LOS ITEMS ASOCIADOS (¡Esto era lo que faltaba!)
+      const { error: errItems } = await supabase
+        .from("pedido_items")
+        .update({ precio: precioNum })
+        .eq("pedido_id", pedido.id);
+
+      if (errItems) throw errItems;
       
-      mostrarNotificacion(`Cotización de $${precioNum.toFixed(2)} enviada.`, "exito");
+      mostrarNotificacion(`Cotización de $${precioNum.toFixed(2)} enviada al cliente.`, "exito");
       recargarPedidos(); 
       onClose(); 
     } catch (error) {
-      mostrarNotificacion("Error al guardar el precio.", "error");
+      mostrarNotificacion("Error al guardar el precio: " + error.message, "error");
     } finally {
       setGuardandoPrecio(false);
     }
   };
 
   const handleCancelarPedido = async () => {
-    if (!window.confirm("¿Estás seguro de que deseas cancelar este pedido?")) return;
+    if (!window.confirm("¿Estás seguro de que deseas cancelar este pedido? Esta acción no se puede deshacer.")) return;
     setCancelando(true);
     try {
       const { error: errPedido } = await supabase.from("pedidos").update({ estado: "Cancelado", pago_estado: "cancelado" }).eq("id", pedido.id);

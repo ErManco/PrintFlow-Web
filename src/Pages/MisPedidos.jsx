@@ -56,12 +56,18 @@ function MisPedidos() {
     return true;
   });
 
+  // ABRIR MODAL Y RECARGAR PEDIDOS PARA TRAER EL TOTAL FRESCO
+  const handleAbrirModal = (pedido) => {
+    setModalAbierto(pedido);
+    recargarPedidos(); 
+  };
+
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
-    // VALIDACIÓN EXTRA: Buscamos el pedido actual y verificamos que tenga un total > 0
+    // Buscamos el pedido en el estado más reciente
     const pedidoActual = pedidos.find(p => p.id === idPedido);
     
     if (!pedidoActual || Number(pedidoActual.total) <= 0) {
-      mostrarNotificacion("El pedido aún no tiene un precio asignado. Espera la cotización del administrador.", "advertencia");
+      mostrarNotificacion("El pedido aún no tiene un precio asignado. Actualiza la página e intenta de nuevo.", "advertencia");
       return;
     }
 
@@ -69,6 +75,7 @@ function MisPedidos() {
     try {
       const functionName = metodo === "paypal" ? "quick-responder" : metodo === "mercadopago" ? "MercadoPago" : "smooth-function";
       const { data, error } = await supabase.functions.invoke(functionName, { body: { pedido_id: idPedido } });
+      
       if (error) {
         const errorBody = await error.context?.json().catch(() => null);
         throw new Error(errorBody?.mensaje || errorBody?.error || "Error interno del servidor de pagos.");
@@ -125,7 +132,7 @@ function MisPedidos() {
                     </td>
                     <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                       {config && (<button onClick={() => setMostrarDiseno(config)} title="Ver diseño" style={{ background: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#4b5563" }}><IconoOjo /></button>)}
-                      <button onClick={() => setModalAbierto(pedido)} className="btn-ver-detalle" style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : estaCancelado ? "#f3f4f6" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : estaCancelado ? "#9ca3af" : "" }}>{esRevision ? "Ver estado" : esCotizacionEnviada ? "Revisar Propuesta" : estaCancelado ? "Ver (Cancelado)" : "Ver / Chatear"}</button>
+                      <button onClick={() => handleAbrirModal(pedido)} className="btn-ver-detalle" style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : estaCancelado ? "#f3f4f6" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : estaCancelado ? "#9ca3af" : "" }}>{esRevision ? "Ver estado" : esCotizacionEnviada ? "Revisar Propuesta" : estaCancelado ? "Ver (Cancelado)" : "Ver / Chatear"}</button>
                     </td>
                   </tr>
                 );
