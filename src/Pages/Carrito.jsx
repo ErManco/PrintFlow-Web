@@ -1,9 +1,16 @@
 import { useNavigate } from "react-router-dom";
 import { useCarrito } from "../context/CarritoContext";
+import { useNotificaciones } from "../context/NotificacionesContext";
 
 function Carrito() {
   const { carrito, eliminarDelCarrito, total } = useCarrito();
+  const { mostrarNotificacion } = useNotificaciones();
   const navigate = useNavigate();
+
+  const handleEliminar = (itemId) => {
+    eliminarDelCarrito(itemId);
+    mostrarNotificacion("Producto eliminado del carrito.", "info");
+  };
 
   if (carrito.length === 0) {
     return (
@@ -52,7 +59,7 @@ function Carrito() {
                 <td>{item.cantidad}</td>
                 <td><strong>${item.precio * item.cantidad}</strong></td>
                 <td>
-                  <button className="btn-logout" onClick={() => eliminarDelCarrito(item.itemId)}>Eliminar</button>
+                  <button className="btn-logout" onClick={() => handleEliminar(item.itemId)}>Eliminar</button>
                 </td>
               </tr>
             ))}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useNotificaciones } from "../context/NotificacionesContext";
 
 function Registro() {
   const [name, setName] = useState("");
@@ -11,6 +12,7 @@ function Registro() {
   const [cargando, setCargando] = useState(false);
 
   const { registrar, login } = useAuth();
+  const { mostrarNotificacion } = useNotificaciones();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -22,12 +24,13 @@ function Registro() {
 
     if (!result.success) {
       setError(result.message);
+      mostrarNotificacion(result.message, "error");
       setCargando(false);
       return;
     }
 
     if (result.requireConfirm) {
-      alert("Cuenta creada. Por favor revisa tu correo para confirmarla.");
+      mostrarNotificacion("Cuenta creada. Revisa tu correo para confirmarla.", "info");
       navigate("/login");
       setCargando(false);
       return;
@@ -36,12 +39,12 @@ function Registro() {
     const loginResult = await login(email, password);
 
     if (loginResult.success) {
-      alert("¡Bienvenido a PrintFlow!");
+      mostrarNotificacion("¡Bienvenido a PrintFlow!", "exito");
       navigate("/catalogo");
     } else {
       setError("Tu cuenta fue creada, pero no se pudo iniciar sesión.");
+      mostrarNotificacion("Error al iniciar sesión automáticamente.", "error");
     }
-
     setCargando(false);
   };
 

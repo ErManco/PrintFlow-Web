@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useProductos } from "../context/ProductosContext";
 import { useCategorias } from "../context/CategoriasContext";
+import { useNotificaciones } from "../context/NotificacionesContext";
 
 function AdminProductos() {
   const { agregarProducto } = useProductos();
   const { categorias, agregarCategoria } = useCategorias();
+  const { mostrarNotificacion } = useNotificaciones();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({ titulo: "", descripcion: "", categoria: "", precio: "299" });
@@ -14,10 +16,7 @@ function AdminProductos() {
   const [guardando, setGuardando] = useState(false);
   const [nuevoColor, setNuevoColor] = useState("#4f46e5");
   const [vistaPrevia, setVistaPrevia] = useState(null);
-  
-  // NUEVO ESTADO PARA EL INVENTARIO
   const [stock, setStock] = useState({ S: 10, M: 10, L: 10, XL: 10 });
-
   const [modalCategoria, setModalCategoria] = useState(false);
   const [nuevaCat, setNuevaCat] = useState("");
 
@@ -28,7 +27,7 @@ function AdminProductos() {
   }, [categorias, formData.categoria]);
 
   const handleAgregarColor = () => {
-    if (coloresData[nuevoColor] !== undefined) return alert("Ese color ya está en la lista.");
+    if (coloresData[nuevoColor] !== undefined) return mostrarNotificacion("Ese color ya está en la lista.", "advertencia");
     setColoresData((prev) => ({ ...prev, [nuevoColor]: null }));
     setVistaPrevia({ tipo: 'color', hex: nuevoColor });
   };
@@ -64,23 +63,18 @@ function AdminProductos() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.categoria) return alert("Debes seleccionar una categoría.");
+    if (!formData.categoria) return mostrarNotificacion("Debes seleccionar una categoría.", "advertencia");
     const coloresKeys = Object.keys(coloresData);
-    if (coloresKeys.length === 0 && !imagenGeneral) return alert("Debes subir una imagen general o al menos un color.");
-    if (coloresKeys.some((hex) => !coloresData[hex])) return alert("Asegúrate de subir una imagen para cada color agregado.");
+    if (coloresKeys.length === 0 && !imagenGeneral) return mostrarNotificacion("Debes subir una imagen general o al menos un color.", "advertencia");
+    if (coloresKeys.some((hex) => !coloresData[hex])) return mostrarNotificacion("Asegúrate de subir una imagen para cada color agregado.", "advertencia");
 
     try {
       setGuardando(true);
-      await agregarProducto({
-        ...formData,
-        imagen: imagenGeneral || coloresData[coloresKeys[0]],
-        colores: coloresData,
-        stock: stock // <-- Enviamos el stock
-      });
-      alert("¡Playera agregada al catálogo!");
+      await agregarProducto({ ...formData, imagen: imagenGeneral || coloresData[coloresKeys[0]], colores: coloresData, stock: stock });
+      mostrarNotificacion("¡Playera agregada al catálogo!", "exito");
       navigate("/catalogo");
     } catch (error) {
-      alert(`No se pudo guardar la playera: ${error.message}`);
+      mostrarNotificacion(`No se pudo guardar: ${error.message}`, "error");
     } finally {
       setGuardando(false);
     }
@@ -90,27 +84,10 @@ function AdminProductos() {
     ...(imagenGeneral ? [{ tipo: 'general', label: 'General' }] : []),
     ...Object.keys(coloresData).map(hex => ({ tipo: 'color', hex, label: hex.toUpperCase() }))
   ];
-  
-  const indexActual = opcionesVisor.findIndex(op => 
-    (op.tipo === 'general' && vistaPrevia?.tipo === 'general') || 
-    (op.tipo === 'color' && op.hex === vistaPrevia?.hex)
-  );
-
-  const handleSiguiente = () => {
-    if (opcionesVisor.length === 0) return;
-    const nextIndex = (indexActual + 1) % opcionesVisor.length;
-    setVistaPrevia(opcionesVisor[nextIndex]);
-  };
-
-  const handleAnterior = () => {
-    if (opcionesVisor.length === 0) return;
-    const prevIndex = (indexActual - 1 + opcionesVisor.length) % opcionesVisor.length;
-    setVistaPrevia(opcionesVisor[prevIndex]);
-  };
-
-  let imagenMostrada = null;
-  if (vistaPrevia?.tipo === 'general' && imagenGeneral) imagenMostrada = imagenGeneral;
-  else if (vistaPrevia?.tipo === 'color' && coloresData[vistaPrevia.hex]) imagenMostrada = coloresData[vistaPrevia.hex];
+  const indexActual = opcionesVisor.findIndex(op => (op.tipo === 'general' && vistaPrevia?.tipo === 'general') || (op.tipo === 'color' && op.hex === vistaPrevia?.hex));
+  const handleSiguiente = () => { if (opcionesVisor.length > 0) setVistaPrevia(opcionesVisor[(indexActual + 1) % opcionesVisor.length]); };
+  const handleAnterior = () => { if (opcionesVisor.length > 0) setVistaPrevia(opcionesVisor[(indexActual - 1 + opcionesVisor.length) % opcionesVisor.length]); };
+  let imagenMostrada = vistaPrevia?.tipo === 'general' && imagenGeneral ? imagenGeneral : (vistaPrevia?.tipo === 'color' && coloresData[vistaPrevia.hex] ? coloresData[vistaPrevia.hex] : null);
 
   return (
     <main style={{ maxWidth: "1200px", margin: "2rem auto", padding: "0 1rem", minHeight: "80vh" }}>
@@ -120,8 +97,6 @@ function AdminProductos() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
-        
-        {/* COLUMNA IZQUIERDA: FORMULARIO */}
         <form onSubmit={handleSubmit} style={{ background: "white", padding: "2rem", borderRadius: "16px", boxShadow: "0 4px 20px rgba(0,0,0,0.05)", border: "1px solid #e5e7eb", display: "flex", flexDirection: "column", gap: "1.2rem" }}>
           
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
@@ -150,20 +125,13 @@ function AdminProductos() {
 
           <hr style={{ border: "none", borderTop: "1px solid #eee", margin: "0.5rem 0" }} />
 
-          {/* INVENTARIO */}
           <div>
             <label style={{ fontSize: "0.9rem", fontWeight: "bold", color: "#374151", display: "block", marginBottom: "0.5rem" }}>Stock por Talla</label>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "0.5rem" }}>
               {["S", "M", "L", "XL"].map(talla => (
                 <div key={talla}>
                   <label style={{ fontSize: "0.75rem", color: "#6b7280" }}>{talla}</label>
-                  <input 
-                    type="number" 
-                    min="0" 
-                    value={stock[talla] || 0} 
-                    onChange={(e) => setStock({...stock, [talla]: Number(e.target.value)})}
-                    style={{ width: "100%", padding: "0.4rem", border: "1px solid #d1d5db", borderRadius: "6px" }}
-                  />
+                  <input type="number" min="0" value={stock[talla] || 0} onChange={(e) => setStock({...stock, [talla]: Number(e.target.value)})} style={{ width: "100%", padding: "0.4rem", border: "1px solid #d1d5db", borderRadius: "6px" }} />
                 </div>
               ))}
             </div>
@@ -210,29 +178,14 @@ function AdminProductos() {
           </button>
         </form>
 
-        {/* COLUMNA DERECHA: VISOR CON CARRUSEL */}
         <div style={{ background: "#e5e7eb", borderRadius: "16px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem", position: "relative" }}>
           <div style={{ position: "absolute", top: "1.5rem", background: "white", padding: "0.5rem 1.5rem", borderRadius: "20px", boxShadow: "0 2px 5px rgba(0,0,0,0.1)", fontSize: "0.85rem", fontWeight: "bold", color: "#4f46e5", zIndex: 10 }}>
             {vistaPrevia?.tipo === 'general' ? "Imagen General" : vistaPrevia?.hex ? `Color: ${vistaPrevia.hex.toUpperCase()}` : "Vista Previa"}
           </div>
-
           <div style={{ width: "100%", height: "100%", minHeight: "400px", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-            {opcionesVisor.length > 1 && (
-              <button type="button" onClick={handleAnterior} style={{ position: "absolute", left: 0, background: "white", border: "none", borderRadius: "50%", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", zIndex: 10, fontSize: "1.2rem", color: "#4f46e5" }}>←</button>
-            )}
-
-            {imagenMostrada ? (
-              <img src={imagenMostrada} alt="Vista previa" style={{ maxWidth: "80%", maxHeight: "450px", objectFit: "contain", borderRadius: "12px", boxShadow: "0 10px 30px rgba(0,0,0,0.15)" }} />
-            ) : (
-              <div style={{ textAlign: "center", color: "#9ca3af" }}>
-                <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>📸</div>
-                <p>Selecciona un color o sube una imagen general<br/>para ver la previsualización aquí.</p>
-              </div>
-            )}
-
-            {opcionesVisor.length > 1 && (
-              <button type="button" onClick={handleSiguiente} style={{ position: "absolute", right: 0, background: "white", border: "none", borderRadius: "50%", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", zIndex: 10, fontSize: "1.2rem", color: "#4f46e5" }}>→</button>
-            )}
+            {opcionesVisor.length > 1 && <button type="button" onClick={handleAnterior} style={{ position: "absolute", left: 0, background: "white", border: "none", borderRadius: "50%", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", zIndex: 10, fontSize: "1.2rem", color: "#4f46e5" }}>←</button>}
+            {imagenMostrada ? <img src={imagenMostrada} alt="Vista previa" style={{ maxWidth: "80%", maxHeight: "450px", objectFit: "contain", borderRadius: "12px", boxShadow: "0 10px 30px rgba(0,0,0,0.15)" }} /> : <div style={{ textAlign: "center", color: "#9ca3af" }}><div style={{ fontSize: "3rem", marginBottom: "1rem" }}>📸</div><p>Selecciona un color o sube una imagen general<br/>para ver la previsualización aquí.</p></div>}
+            {opcionesVisor.length > 1 && <button type="button" onClick={handleSiguiente} style={{ position: "absolute", right: 0, background: "white", border: "none", borderRadius: "50%", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", zIndex: 10, fontSize: "1.2rem", color: "#4f46e5" }}>→</button>}
           </div>
         </div>
       </div>
@@ -250,8 +203,9 @@ function AdminProductos() {
                   await agregarCategoria(nuevaCat);
                   setNuevaCat("");
                   setModalCategoria(false);
+                  mostrarNotificacion("Categoría creada con éxito.", "exito");
                 } catch (err) {
-                  alert("Error al crear categoría: " + err.message);
+                  mostrarNotificacion("Error al crear categoría: " + err.message, "error");
                 }
               }} style={{ flex: 1, padding: "0.8rem", background: "#4f46e5", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>Guardar</button>
             </div>

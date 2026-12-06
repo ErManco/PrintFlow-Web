@@ -1,12 +1,14 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
+import { useNotificaciones } from "../context/NotificacionesContext";
 import logoIcono from "../assets/LogoPrintFlow3.png";
 import logoTexto from "../assets/LogoPrintFlow2.png";
 
 function Header() {
   const { user, logout } = useAuth();
   const { carrito, vaciarCarrito } = useCarrito();
+  const { mostrarNotificacion } = useNotificaciones();
   const navigate = useNavigate();
 
   const totalItems = carrito.reduce((acc, item) => acc + item.cantidad, 0);
@@ -14,13 +16,14 @@ function Header() {
   const handleLogout = () => {
     vaciarCarrito();
     logout();
+    mostrarNotificacion("Sesión cerrada correctamente.", "info");
     navigate("/");
   };
 
   const handleCarrito = (e) => {
     if (!user) {
       e.preventDefault();
-      alert("Inicia sesión para acceder al carrito.");
+      mostrarNotificacion("Inicia sesión para acceder al carrito.", "advertencia");
       navigate("/login");
     }
   };
@@ -48,7 +51,7 @@ function Header() {
                 <li><NavLink to="/pedidos">Pedidos</NavLink></li>
                 <li><NavLink to="/clientes">Clientes</NavLink></li>
                 <li><NavLink to="/admin/productos">Agregar Playera</NavLink></li>
-                <li><NavLink to="/admin/inventario">Inventario</NavLink></li> {/* <-- NUEVO ENLACE */}
+                <li><NavLink to="/admin/inventario">Inventario</NavLink></li>
                 <li><NavLink to="/admin/mensajes">Mensajes</NavLink></li>
               </>
             )}

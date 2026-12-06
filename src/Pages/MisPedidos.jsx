@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { usePedidos } from "../context/PedidosContext";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
+import { useNotificaciones } from "../context/NotificacionesContext";
 import VisorDiseno, { IconoOjo } from "../components/VisorDiseno";
 import ChatPedido from "../components/ChatPedido";
 import { supabase } from "../lib/supabase";
@@ -11,6 +12,7 @@ function MisPedidos() {
   const { pedidos, cargandoPedidos, recargarPedidos } = usePedidos();
   const { user } = useAuth();
   const { vaciarCarrito } = useCarrito(); 
+  const { mostrarNotificacion } = useNotificaciones();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams(); 
   
@@ -23,16 +25,9 @@ function MisPedidos() {
     const pedidoId = searchParams.get("pedido_id");
     
     if (pagoStatus === "exitoso" && pedidoId) {
-      // Buscamos el pedido con sus items para saber qué descontar
       supabase.from("pedidos").select("*, items:pedido_items(*)").eq("id", pedidoId).single().then(async ({ data: pedidoReal }) => {
         if (pedidoReal) {
-          // 1. Actualizamos el estado del pedido
-          await supabase.from("pedidos").update({ 
-            estado: "Pendiente", 
-            pago_estado: "pagado" 
-          }).eq("id", pedidoId);
-
-          // 2. Descontar Stock
+          await supabase.from("pedidos").update({ estado: "Pendiente", pago_estado: "pagado" }).eq("id", pedidoId);
           for (const item of pedidoReal.items) {
             if (item.producto_id) {
               const { data: prod } = await supabase.from("productos").select("stock").eq("id", item.producto_id).single();
@@ -43,45 +38,32 @@ function MisPedidos() {
               }
             }
           }
-
           vaciarCarrito();
-          alert("¡Pago exitoso! Tu pedido está en preparación.");
+          mostrarNotificacion("¡Pago exitoso! Tu pedido está en preparación.", "exito");
           recargarPedidos();
           navigate("/mis-pedidos", { replace: true });
         }
       });
     } else if (pagoStatus === "cancelado") {
-      alert("El pago fue cancelado. Tus productos siguen en el carrito.");
+      mostrarNotificacion("El pago fue cancelado. Tus productos siguen en el carrito.", "advertencia");
       navigate("/mis-pedidos", { replace: true });
     }
-  }, [searchParams, navigate, recargarPedidos, vaciarCarrito]);
+  }, [searchParams, navigate, recargarPedidos, vaciarCarrito, mostrarNotificacion]);
 
-  // FILTRAMOS: Solo mostramos los pedidos que NO estén en "esperando_pago"
-  const misPedidos = pedidos.filter(
-    p => p.cliente_id === user?.id && p.estado !== "esperando_pago"
-  );
+  const misPedidos = pedidos.filter(p => p.cliente_id === user?.id && p.estado !== "esperando_pago");
 
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
     setProcesandoPago(true);
     try {
-      const functionName = 
-        metodo === "paypal" ? "quick-responder" : 
-        metodo === "mercadopago" ? "MercadoPago" : 
-        "smooth-function";
-
-      const { data, error } = await supabase.functions.invoke(functionName, {
-        body: { pedido_id: idPedido },
-      });
-
+      const functionName = metodo === "paypal" ? "quick-responder" : metodo === "mercadopago" ? "MercadoPago" : "smooth-function";
+      const { data, error } = await supabase.functions.invoke(functionName, { body: { pedido_id: idPedido } });
       if (error) {
         const errorBody = await error.context?.json().catch(() => null);
-        console.error("Error detallado de Supabase:", errorBody);
         throw new Error(errorBody?.mensaje || errorBody?.error || "Error interno del servidor de pagos.");
       }
-      
       if (data.url) window.location.href = data.url;
     } catch (error) {
-      alert("Error: " + error.message);
+      mostrarNotificacion("Error: " + error.message, "error");
     } finally {
       setProcesandoPago(false);
     }
@@ -90,14 +72,8 @@ function MisPedidos() {
   const handleRechazarCotizacion = async (idPedido) => {
     if (!window.confirm("¿Seguro que deseas cancelar este pedido? Esta acción no se puede deshacer.")) return;
     await supabase.from("pedidos").update({ estado: "Cancelado", pago_estado: "cancelado" }).eq("id", idPedido);
-    
-    await supabase.from("chat_mensajes").insert({
-      pedido_id: idPedido,
-      emisor_id: user.id,
-      mensaje: "⚠️ El cliente ha rechazado la cotización y cancelado el pedido. Este chat y el pedido se eliminarán automáticamente en un lapso de 1 a 3 días.",
-      imagen_url: null
-    });
-
+    await supabase.from("chat_mensajes").insert({ pedido_id: idPedido, emisor_id: user.id, mensaje: "⚠️ El cliente ha rechazado la cotización y cancelado el pedido. Este chat y el pedido se eliminarán automáticamente en un lapso de 1 a 3 días.", imagen_url: null });
+    mostrarNotificacion("Cotización rechazada y pedido cancelado.", "info");
     recargarPedidos();
     setModalAbierto(null);
   };
@@ -116,13 +92,7 @@ function MisPedidos() {
         <div className="table-container">
           <table className="admin-table">
             <thead>
-              <tr>
-                <th>ID</th>
-                <th>Fecha</th>
-                <th>Total</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
+              <tr><th>ID</th><th>Fecha</th><th>Total</th><th>Estado</th><th>Acciones</th></tr>
             </thead>
             <tbody>
               {misPedidos.map((pedido) => {
@@ -142,21 +112,8 @@ function MisPedidos() {
                       {estaPagado && <span style={{display: "block", fontSize: "0.7rem", color: "#10b981", marginTop: "4px", fontWeight: "bold"}}>Pagado</span>}
                     </td>
                     <td style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
-                      
-                      {config && (
-                        <button onClick={() => setMostrarDiseno(config)} title="Ver diseño" style={{ background: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#4b5563" }}>
-                          <IconoOjo />
-                        </button>
-                      )}
-
-                      <button 
-                        onClick={() => setModalAbierto(pedido)}
-                        className="btn-ver-detalle"
-                        style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : estaCancelado ? "#f3f4f6" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : estaCancelado ? "#9ca3af" : "" }}
-                      >
-                        {esCotizacionEnviada ? "Revisar Propuesta" : estaCancelado ? "Ver (Cancelado)" : "Ver / Chatear"}
-                      </button>
-
+                      {config && (<button onClick={() => setMostrarDiseno(config)} title="Ver diseño" style={{ background: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#4b5563" }}><IconoOjo /></button>)}
+                      <button onClick={() => setModalAbierto(pedido)} className="btn-ver-detalle" style={{ background: esRevision ? "#f59e0b" : esCotizacionEnviada ? "#10b981" : estaCancelado ? "#f3f4f6" : "" , color: (esRevision || esCotizacionEnviada) ? "white" : estaCancelado ? "#9ca3af" : "" }}>{esCotizacionEnviada ? "Revisar Propuesta" : estaCancelado ? "Ver (Cancelado)" : "Ver / Chatear"}</button>
                     </td>
                   </tr>
                 );
@@ -181,27 +138,9 @@ function MisPedidos() {
                 <h3 style={{ color: "#065f46", marginBottom: "0.5rem" }}>¡Tienes una propuesta!</h3>
                 <p style={{ color: "#047857", marginBottom: "1rem" }}>El diseñador ha cotizado tu playera en <strong>{modalAbierto.total}</strong>.</p>
                 <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap" }}>
-                  <button 
-                    onClick={() => handlePagarCotizacion(modalAbierto.id, "stripe")} 
-                    disabled={procesandoPago}
-                    style={{ padding: "0.6rem 1rem", background: "#635bff", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}
-                  >
-                    💳 Stripe
-                  </button>
-                  <button 
-                    onClick={() => handlePagarCotizacion(modalAbierto.id, "paypal")} 
-                    disabled={procesandoPago}
-                    style={{ padding: "0.6rem 1rem", background: "#0070ba", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}
-                  >
-                    🅿️ PayPal
-                  </button>
-                  <button 
-                    onClick={() => handlePagarCotizacion(modalAbierto.id, "mercadopago")} 
-                    disabled={procesandoPago}
-                    style={{ padding: "0.6rem 1rem", background: "#009ee3", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}
-                  >
-                    💙 Mercado Pago
-                  </button>
+                  <button onClick={() => handlePagarCotizacion(modalAbierto.id, "stripe")} disabled={procesandoPago} style={{ padding: "0.6rem 1rem", background: "#635bff", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>💳 Stripe</button>
+                  <button onClick={() => handlePagarCotizacion(modalAbierto.id, "paypal")} disabled={procesandoPago} style={{ padding: "0.6rem 1rem", background: "#0070ba", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>🅿️ PayPal</button>
+                  <button onClick={() => handlePagarCotizacion(modalAbierto.id, "mercadopago")} disabled={procesandoPago} style={{ padding: "0.6rem 1rem", background: "#009ee3", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>💙 Mercado Pago</button>
                 </div>
                 <button onClick={() => handleRechazarCotizacion(modalAbierto.id)} style={{ marginTop: "1rem", color: "#ef4444", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", textDecoration: "underline" }}>Rechazar propuesta</button>
               </div>
@@ -210,11 +149,7 @@ function MisPedidos() {
             {modalAbierto.estado === "Cancelado" && (
               <div style={{ background: "#fef2f2", padding: "1rem", borderRadius: "12px", border: "1px solid #fecaca", marginBottom: "1.5rem", textAlign: "center", color: "#991b1b" }}>
                 <p style={{ margin: 0, fontWeight: "bold" }}>Este pedido fue cancelado.</p>
-                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>
-                  Si tienes dudas, por favor <a href="/contacto" style={{ color: "#991b1b", fontWeight: "bold" }}>contáctanos aquí</a>.
-                  <br/><br/>
-                  <em>⏳ Este registro se eliminará automáticamente en un lapso de 1 a 3 días.</em>
-                </p>
+                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>Si tienes dudas, por favor <a href="/contacto" style={{ color: "#991b1b", fontWeight: "bold" }}>contáctanos aquí</a>.<br/><br/><em>⏳ Este registro se eliminará automáticamente en un lapso de 1 a 3 días.</em></p>
               </div>
             )}
             
