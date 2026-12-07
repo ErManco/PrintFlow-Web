@@ -1,199 +1,57 @@
-import { useState } from "react";
-
+﻿import { useState } from "react";
+import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
+import { useProductos } from "../context/ProductosContext";
+import { useCategorias } from "../context/CategoriasContext";
+import "./PrintFlow.css";
 
-import {
-  useProductos,
-} from "../context/ProductosContext";
+function normalizar(valor) {
+  return String(valor ?? "").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
 
-import {
-  useCategorias,
-} from "../context/CategoriasContext";
-
-function Catalogo() {
-  const {
-    productos,
-    cargando,
-  } = useProductos();
-
-  const {
-    categorias,
-    cargandoCategorias,
-  } = useCategorias();
-
-  const [
-    categoriaSeleccionada,
-    setCategoriaSeleccionada,
-  ] = useState("Todas");
-
-  const productosFiltrados =
-    categoriaSeleccionada ===
-    "Todas"
-      ? productos
-      : productos.filter(
-          (producto) =>
-            producto.categoria ===
-            categoriaSeleccionada
-        );
-
-  if (
-    cargando ||
-    cargandoCategorias
-  ) {
-    return (
-      <main>
-        <div className="empty-state">
-          <h3 className="empty-title">
-            Cargando catálogo...
-          </h3>
-
-          <p className="empty-text">
-            Estamos preparando los
-            productos disponibles.
-          </p>
-        </div>
-      </main>
-    );
-  }
+export default function Catalogo() {
+  const { productos, cargando } = useProductos();
+  const { categorias, cargandoCategorias } = useCategorias();
+  const [categoria, setCategoria] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const termino = normalizar(busqueda.trim());
+  const filtrados = productos.filter(producto =>
+    (!categoria || producto.categoria === categoria) &&
+    normalizar([producto.titulo, producto.nombre, producto.descripcion, producto.categoria].join(" ")).includes(termino)
+  );
 
   return (
-    <main>
-      {/* ENCABEZADO */}
-
-      <div className="catalog-header">
-        <span className="badge-collection">
-          COLECCIÓN 2026
-        </span>
-
-        <h1>
-          Catálogo de playeras
-        </h1>
-
-        <p>
-          Explora nuestras playeras y
-          descubre los diseños
-          disponibles.
-        </p>
+    <main className="pf-page">
+      <div className="pf-page-heading pf-catalog-heading">
+        <div><h1>Catálogo de playeras</h1><p>Encuentra un diseño o crea una playera a tu gusto.</p></div>
+        <Link className="pf-button pf-primary" to="/personalizar">Crear mi playera →</Link>
       </div>
-
-      {/* CATEGORÍAS */}
-
-      <div className="category-menu">
-        <button
-          className={`category-btn ${
-            categoriaSeleccionada ===
-            "Todas"
-              ? "active"
-              : ""
-          }`}
-          onClick={() =>
-            setCategoriaSeleccionada(
-              "Todas"
-            )
-          }
-        >
-          Todas
-        </button>
-
-        {categorias.map(
-          (categoria) => (
-            <button
-              key={
-                categoria.id_categoria
-              }
-              className={`category-btn ${
-                categoriaSeleccionada ===
-                categoria.nombre
-                  ? "active"
-                  : ""
-              }`}
-              onClick={() =>
-                setCategoriaSeleccionada(
-                  categoria.nombre
-                )
-              }
-            >
-              {categoria.nombre}
-            </button>
-          )
-        )}
+      <div className="pf-catalog-filters">
+        <label className="pf-field">Buscar diseños
+          <input type="search" value={busqueda} onChange={event => setBusqueda(event.target.value)} placeholder="Nombre, categoría o descripción" />
+        </label>
+        <label className="pf-field">Categoría
+          <select value={categoria} onChange={event => setCategoria(event.target.value)}>
+            <option value="">Todas</option>
+            {categorias.map(item => <option key={item.id_categoria} value={item.nombre}>{item.nombre}</option>)}
+          </select>
+        </label>
+        {(categoria || busqueda) && <button className="pf-button" type="button" onClick={() => { setBusqueda(""); setCategoria(""); }}>Limpiar filtros</button>}
       </div>
-
-      {/* CONTADOR */}
-
-      <div className="toolbar">
-        <div className="toolbar-left">
-          {categoriaSeleccionada ===
-          "Todas"
-            ? "Todos los diseños"
-            : categoriaSeleccionada}
-
-          <span className="badge-count">
-            {
-              productosFiltrados.length
-            }
-          </span>
-        </div>
-
-        <div className="toolbar-right">
-          {
-            productosFiltrados.length
-          }{" "}
-          producto
-          {productosFiltrados.length !==
-            1 && "s"}{" "}
-          registrado
-          {productosFiltrados.length !==
-            1 && "s"}
-        </div>
-      </div>
-
-      {/* PRODUCTOS */}
-
-      {productosFiltrados.length >
-      0 ? (
-        <div className="product-grid">
-          {productosFiltrados.map(
-            (producto) => (
-              <ProductCard
-                key={producto.id}
-                producto={producto}
-              />
-            )
-          )}
-        </div>
-      ) : (
-        <div className="empty-state">
-          <div className="empty-icon-container">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"
-              />
-            </svg>
+      <p className="pf-catalog-count" role="status">
+        {cargando || cargandoCategorias ? "Cargando catálogo…" : `${filtrados.length} ${filtrados.length === 1 ? "diseño" : "diseños"}`}
+      </p>
+      {!cargando && !cargandoCategorias && (
+        filtrados.length ? (
+          <div className="product-grid">{filtrados.map(producto => <ProductCard key={producto.id} producto={producto} />)}</div>
+        ) : (
+          <div className="empty-state">
+            <h2 className="empty-title">{categoria || termino ? "No encontramos diseños con esos filtros" : "Aún no hay diseños en el catálogo"}</h2>
+            <p className="empty-text">{categoria || termino ? "Cambia la búsqueda o elige otra categoría." : "Puedes empezar con tu propio diseño."}</p>
+            {!categoria && !termino && <Link className="pf-button" to="/personalizar">Abrir el editor</Link>}
           </div>
-
-          <h3 className="empty-title">
-            No hay productos disponibles
-          </h3>
-
-          <p className="empty-text">
-            {categoriaSeleccionada ===
-            "Todas"
-              ? "No hay playeras registradas por el momento."
-              : `No encontramos diseños en la categoría ${categoriaSeleccionada} por el momento.`}
-          </p>
-        </div>
+        )
       )}
     </main>
   );
 }
-
-export default Catalogo;

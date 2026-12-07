@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
 
@@ -12,6 +12,7 @@ function Login() {
   const { login } = useAuth();
   const { mostrarNotificacion } = useNotificaciones();
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,7 +26,7 @@ function Login() {
       if (result.role === "admin") {
         navigate("/pedidos");
       } else {
-        navigate("/catalogo");
+        navigate(state?.volverAlEditor ? "/personalizar" : "/catalogo");
       }
     } else {
       setError(result.message);
@@ -39,7 +40,7 @@ function Login() {
     <main style={{ maxWidth: "420px", margin: "4rem auto", padding: "0 1rem" }}>
       <div className="catalog-header" style={{ textAlign: "center" }}>
         <h1>Iniciar Sesión</h1>
-        <p>Ingresa a tu cuenta de PrintFlow.</p>
+        <p>{state?.volverAlEditor ? "Ingresa para volver a tu dise?o y pedir una cotizaci?n." : "Ingresa a tu cuenta de PrintFlow."}</p>
       </div>
 
       <form onSubmit={handleSubmit} className="login-form">
@@ -61,7 +62,7 @@ function Login() {
 
         <p style={{ textAlign: "center", marginTop: "1rem", fontSize: "0.9rem", color: "#6b7280" }}>
           ¿No tienes cuenta?{" "}
-          <Link to="/registro" style={{ color: "#4f46e5", fontWeight: "bold" }}>Regístrate aquí</Link>
+          <Link to="/registro" state={state} style={{ color: "#4f46e5", fontWeight: "bold" }}>Regístrate aquí</Link>
         </p>
       </form>
     </main>

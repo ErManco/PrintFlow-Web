@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
 
@@ -14,6 +14,7 @@ function Registro() {
   const { registrar, login } = useAuth();
   const { mostrarNotificacion } = useNotificaciones();
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,7 +35,7 @@ function Registro() {
 
     if (result.requireConfirm) {
       mostrarNotificacion("Cuenta creada. Revisa tu correo para confirmarla.", "info");
-      navigate("/login");
+      navigate("/login", { state });
       setCargando(false);
       return;
     }
@@ -43,7 +44,7 @@ function Registro() {
 
     if (loginResult.success) {
       mostrarNotificacion("¡Bienvenido a PrintFlow!", "exito");
-      navigate("/catalogo");
+      navigate(state?.volverAlEditor ? "/personalizar" : "/catalogo");
     } else {
       setError("Tu cuenta fue creada, pero no se pudo iniciar sesión.");
       mostrarNotificacion("Error al iniciar sesión automáticamente.", "error");
@@ -91,7 +92,7 @@ function Registro() {
 
         <p style={{ textAlign: "center", marginTop: "1rem", fontSize: "0.9rem", color: "#6b7280" }}>
           ¿Ya tienes cuenta?{" "}
-          <Link to="/login" style={{ color: "#4f46e5", fontWeight: "bold" }}>Inicia sesión aquí</Link>
+          <Link to="/login" state={state} style={{ color: "#4f46e5", fontWeight: "bold" }}>Inicia sesión aquí</Link>
         </p>
       </form>
     </main>

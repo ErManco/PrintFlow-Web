@@ -52,7 +52,7 @@ function App() {
         <Route path="/carrito" element={<RutaUsuario><Carrito /></RutaUsuario>} />
         <Route path="/pago" element={<RutaUsuario><Pago /></RutaUsuario>} />
         <Route path="/mis-pedidos" element={<RutaUsuario><MisPedidos /></RutaUsuario>} />
-        <Route path="/personalizar" element={<RutaUsuario><Personalizar /></RutaUsuario>} />
+        <Route path="/personalizar" element={<Personalizar />} />
 
         {/* Administrador */}
         <Route path="/clientes" element={<RutaAdmin><Clientes /></RutaAdmin>} />

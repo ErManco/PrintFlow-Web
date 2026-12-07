@@ -1,98 +1,57 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { useProductos } from "../context/ProductosContext";
 import ProductCard from "../components/ProductCard";
-import logoPrintFlow from "../assets/LogoPrintFlow.png"; 
+import Playera from "../components/Playera";
+import "./PrintFlow.css";
 
-function Inicio() {
+const muestra = [
+  { id: 1, vista: "frente", tipo: "texto", contenido: "PRINT", x: 50, y: 42, color: "#24234b", tamano: 52, fuente: "Arial" },
+  { id: 2, vista: "frente", tipo: "texto", contenido: "FLOW", x: 50, y: 54, color: "#24234b", tamano: 52, fuente: "Arial" },
+];
+const pasos = [
+  ["Elige la playera", "Abre el editor y escoge el color de la prenda."],
+  ["Agrega tu diseño", "Sube una imagen o agrega texto. Revisa el frente y la espalda en 3D."],
+  ["Pide una cotización", "Indica la talla y la cantidad. Consulta la respuesta en Mis pedidos."],
+];
+
+export default function Inicio() {
   const { productos } = useProductos();
-  
-  const productosDestacados = productos.slice(0, 3);
-
-  // Estilo base para los botones del Hero para asegurar el centrado
-  const btnStyle = {
-    padding: "1rem 2rem", 
-    fontSize: "1rem", 
-    borderRadius: "8px",
-    display: "inline-flex", 
-    alignItems: "center", 
-    justifyContent: "center",
-    textDecoration: "none"
-  };
+  const destacados = productos.slice(0, 3);
 
   return (
-    <main style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 20px" }}>
-      {/* 1. HERO SECTION */}
-      <section className="hero-section" style={{ minHeight: "70vh", display: "flex", alignItems: "center", gap: "4rem", padding: "4rem 0" }}>
-        <div className="hero-content" style={{ flex: 1 }}>
-          <span className="badge-collection" style={{ marginBottom: "1.5rem", display: "inline-block" }}>COLECCIÓN 2026</span>
-          <h1 style={{ fontSize: "3.8rem", lineHeight: "1.1", marginBottom: "1.5rem", fontWeight: "800", letterSpacing: "-0.02em" }}>
-            Diseños que se <br/> llevan puestos.
-          </h1>
-          <p style={{ fontSize: "1.15rem", color: "#4b5563", marginBottom: "2.5rem", maxWidth: "500px", lineHeight: "1.6" }}>
-            Descubre nuestra colección de playeras premium con diseños exclusivos. 
-            Calidad, comodidad y estilo en cada prenda.
-          </p>
-          <div style={{ display: "flex", gap: "1rem" }}>
-            <Link to="/catalogo" className="btn-primary btn-large" style={{ ...btnStyle, color: "white" }}>
-              Ver Catálogo
-            </Link>
-            <Link to="/personalizar" className="btn-secondary btn-large" style={{ ...btnStyle, color: "#4f46e5" }}>
-              Personalizar Playera
-            </Link>
+    <main className="pf-page pf-home">
+      <section className="pf-hero">
+        <div className="pf-hero-copy">
+          <span className="pf-kicker">Impresión personalizada</span>
+          <h1>Tu diseño.<br /><em>Tu playera.</em></h1>
+          <p>Explora los diseños del catálogo o crea el tuyo con texto e imágenes. Pruébalo en el editor antes de pedir una cotización.</p>
+          <div className="pf-actions">
+            <Link to="/personalizar" className="pf-button pf-primary">Empezar a diseñar <span aria-hidden="true">→</span></Link>
+            <Link to="/catalogo" className="pf-button">Ver catálogo</Link>
           </div>
         </div>
-        <div className="hero-image" style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center" }}>
-          {/* Logo intacto, sin fondos añadidos */}
-          <img src={logoPrintFlow} alt="PrintFlow" style={{ maxWidth: "450px", width: "100%", objectFit: "contain" }} />
+        <div className="pf-hero-art" aria-label="Ejemplo de una playera personalizada">
+          <Playera color="#b6a7ff" elementos={muestra} modo3D anguloInicial={342} />
         </div>
       </section>
 
-      {/* 2. SECCIÓN DE CARACTERÍSTICAS */}
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "2rem", padding: "4rem 0", borderTop: "1px solid #e5e7eb" }}>
-        <div style={{ textAlign: "center", padding: "2.5rem 1.5rem", background: "#f9fafb", borderRadius: "16px" }}>
-          <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>✨</div>
-          <h3 style={{ fontSize: "1.2rem", marginBottom: "0.75rem", color: "#111827" }}>Diseños Exclusivos</h3>
-          <p style={{ color: "#6b7280", fontSize: "0.95rem", lineHeight: "1.5" }}>Cada playera cuenta con un diseño único creado por nuestro equipo de artistas.</p>
-        </div>
-        <div style={{ textAlign: "center", padding: "2.5rem 1.5rem", background: "#f9fafb", borderRadius: "16px" }}>
-          <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>💎</div>
-          <h3 style={{ fontSize: "1.2rem", marginBottom: "0.75rem", color: "#111827" }}>Calidad Premium</h3>
-          <p style={{ color: "#6b7280", fontSize: "0.95rem", lineHeight: "1.5" }}>Utilizamos algodón de la más alta calidad para garantizar tu comodidad.</p>
-        </div>
-        <div style={{ textAlign: "center", padding: "2.5rem 1.5rem", background: "#f9fafb", borderRadius: "16px" }}>
-          <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>🚚</div>
-          <h3 style={{ fontSize: "1.2rem", marginBottom: "0.75rem", color: "#111827" }}>Envío Rápido</h3>
-          <p style={{ color: "#6b7280", fontSize: "0.95rem", lineHeight: "1.5" }}>Recibe tus playeras en la puerta de tu casa en tiempo récord.</p>
-        </div>
+      <section className="pf-home-steps">
+        <h2>De tu idea a una cotización</h2>
+        <ol>
+          {pasos.map(([titulo, descripcion]) => (
+            <li key={titulo}><div><h3>{titulo}</h3><p>{descripcion}</p></div></li>
+          ))}
+        </ol>
       </section>
 
-      {/* 3. PRODUCTOS DESTACADOS */}
-      {productosDestacados.length > 0 && (
-        <section style={{ padding: "5rem 0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "2.5rem" }}>
-            <h2 style={{ fontSize: "2.2rem", fontWeight: "800", color: "#111827" }}>Diseños Destacados</h2>
-            <Link to="/catalogo" style={{ color: "#4f46e5", fontWeight: "600", textDecoration: "none", fontSize: "1rem" }}>Ver todos →</Link>
-          </div>
-          <div className="product-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "2rem" }}>
-            {productosDestacados.map((producto) => (
-              <ProductCard key={producto.id} producto={producto} />
-            ))}
+      {destacados.length > 0 && (
+        <section className="pf-featured">
+          <div className="pf-section-heading"><h2>Diseños destacados</h2><Link className="pf-back" to="/catalogo">Ver catálogo →</Link></div>
+          <div className="product-grid">
+            {destacados.map(producto => <ProductCard key={producto.id} producto={producto} />)}
           </div>
         </section>
       )}
-
-      {/* 4. CALL TO ACTION FINAL */}
-      <section style={{ background: "#111827", color: "white", textAlign: "center", padding: "6rem 2rem", borderRadius: "24px", margin: "4rem 0" }}>
-        <h2 style={{ fontSize: "2.8rem", marginBottom: "1rem", fontWeight: "800" }}>¿Listo para encontrar tu estilo?</h2>
-        <p style={{ color: "#9ca3af", marginBottom: "2.5rem", fontSize: "1.2rem", maxWidth: "600px", margin: "0 auto 2.5rem auto" }}>
-          Explora todo nuestro catálogo y encuentra la playera perfecta para ti.
-        </p>
-        <Link to="/catalogo" className="btn-primary btn-large" style={{ ...btnStyle, padding: "1rem 2.5rem", fontSize: "1.1rem", color: "white" }}>
-          Ir al Catálogo
-        </Link>
-      </section>
     </main>
   );
 }
-
-export default Inicio;
