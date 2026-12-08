@@ -21,6 +21,8 @@
 
 La función de soporte valida el permiso en `app_metadata` de Supabase Auth. El estampado completo se guarda dentro de la configuración JSON del pedido y usa el esquema de pedidos existente.
 
+Si el cliente puede abrir el chat pero falla al enviar, ejecuta [20261208010000_reparar_envio_soporte.sql](supabase/migrations/20261208010000_reparar_envio_soporte.sql) en el **SQL Editor**, después de la migración inicial de soporte. El parche restaura los permisos de envío, completa el emisor con la identidad de la sesión y elimina la consulta recursiva de la política de envío. Si aplicaste la versión anterior del parche, ejecuta el archivo actualizado de nuevo. Reinicia sesión como cliente y prueba un mensaje.
+
 ## Alertas de administración
 
 Aplica [20261208000000_alertas_admin.sql](supabase/migrations/20261208000000_alertas_admin.sql) en el **SQL Editor** después de la migración de soporte. El botón **Alertas** del encabezado usa el mismo permiso `printflow_soporte_admin` descrito arriba. Cada cuenta autorizada tiene su propio conteo de alertas sin leer.

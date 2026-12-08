@@ -21,8 +21,8 @@ export default function VisorDiseno({ config, onClose }) {
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1100 }}>
       <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="titulo-diseno"
         onClick={event => event.stopPropagation()} style={{ maxWidth: "800px", padding: "2rem" }}>
-        <button className="modal-close" onClick={onClose} aria-label="Cerrar dise?o">?</button>
-        <h2 id="titulo-diseno" style={{ textAlign: "center", marginBottom: "1rem" }}>Dise?o de la playera</h2>
+        <button type="button" className="modal-close" onClick={onClose} aria-label="Cerrar visor del diseño">×</button>
+        <h2 id="titulo-diseno" style={{ textAlign: "center", marginBottom: "1rem" }}>Diseño de la playera</h2>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
           {continuo ? (
             <Playera color={config.colorPlayera || "#ffffff"} elementos={elementos} corte={config.corte} modo3D controles

@@ -9,6 +9,15 @@ const tabla = "soporte_mensajes";
 const campos = "id, emisor_id, mensaje, created_at";
 const pagina = 40;
 
+function mensajeDeEnvio(error) {
+  const codigo = error?.code;
+  const referencia = /^[A-Z0-9]{5,8}$/.test(codigo || "") ? ` (código ${codigo})` : "";
+  if (codigo === "PGRST301" || codigo === "PGRST303") return "Tu sesión necesita renovarse. Vuelve a iniciar sesión para enviar mensajes.";
+  if (codigo === "42501") return "Supabase rechazó el envío por permisos (código 42501).";
+  if (codigo === "42P17") return "La política de envío de soporte necesita la reparación de Supabase (código 42P17).";
+  return `No se pudo enviar${referencia}.`;
+}
+
 function combinar(anteriores, nuevos) {
   const porId = new Map([...anteriores, ...nuevos].map(mensaje => [mensaje.id, mensaje]));
   return [...porId.values()].sort((a, b) => {
@@ -90,9 +99,9 @@ export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false }) {
     const id = envio.current?.mensaje === mensaje ? envio.current.id : crypto.randomUUID();
     envio.current = { id, mensaje, activo: true };
     setEnviando(true);
-    setErrorEnvio(false);
+    setErrorEnvio(null);
 
-    let { data, error } = await supabase.from(tabla).insert({ id, cliente_id: clienteId, mensaje }).select(campos).single();
+    let { data, error } = await supabase.from(tabla).insert({ id, cliente_id: clienteId, mensaje }, { defaultToNull: false }).select(campos).single();
     if (error?.code === "23505") {
       ({ data, error } = await supabase.from(tabla).select(campos).eq("cliente_id", clienteId)
         .eq("emisor_id", usuarioId).eq("id", id).eq("mensaje", mensaje).single());
@@ -100,7 +109,7 @@ export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false }) {
 
     if (error) {
       envio.current.activo = false;
-      setErrorEnvio(true);
+      setErrorEnvio(mensajeDeEnvio(error));
     } else {
       envio.current = null;
       saltarAlFinal.current = true;
@@ -140,7 +149,7 @@ export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false }) {
             placeholder={esAdmin ? "Escribe tu respuesta…" : "Escribe tu consulta…"} />
         </label>
         <button className="pf-button pf-primary" disabled={enviando || !texto.trim()}>{enviando ? "Enviando…" : "Enviar"}</button>
-        {errorEnvio && <p role="alert">No se pudo enviar. Tu texto sigue aquí para que puedas reintentar.</p>}
+        {errorEnvio && <p role="alert">{errorEnvio} Tu texto sigue aquí para que puedas reintentar.</p>}
       </form>
     </div>
   );
