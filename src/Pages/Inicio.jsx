@@ -1,7 +1,6 @@
 ﻿import { Link } from "react-router-dom";
 import { useProductos } from "../context/ProductosContext";
 import GaleriaCatalogo from "../components/GaleriaCatalogo";
-import ProductCard from "../components/ProductCard";
 import Playera from "../components/Playera";
 import logoPrintFlow from "../assets/LogoPrintFlow.png";
 import logoPortada from "../assets/PrintFlow.png";
@@ -12,7 +11,6 @@ const muestra = [
 ];
 export default function Inicio() {
   const { productos, cargando } = useProductos();
-  const destacados = productos.slice(0, 3);
   const galeria = productos.filter(producto => producto.imagen).slice(0, 10);
   const vistaCatalogo = galeria.slice(0, 2);
 
@@ -85,14 +83,6 @@ export default function Inicio() {
         )}
       </section>
 
-      {destacados.length > 0 && (
-        <section className="pf-featured">
-          <div className="pf-section-heading"><h2>Diseños destacados</h2><Link className="pf-back" to="/catalogo">Ver catálogo →</Link></div>
-          <div className="product-grid">
-            {destacados.map(producto => <ProductCard key={producto.id} producto={producto} />)}
-          </div>
-        </section>
-      )}
     </main>
   );
 }
