@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" preserveAspectRatio="none">
+  <path fill="#ffd0e7" d="M0 0h502c18 49-37 56-105 49-79-7-106 59-180 72-61 10-118-57-150-2C47 154 46 239 0 251Z"/>
+  <path fill="#fde891" d="M1440 0h-380c-3 48 44 82 88 70 47-13 60-44 109-20 48 23 29 117 88 131 43 10 68-29 95-13Z"/>
+  <path fill="#aee8ef" d="M0 593c64 5 42 95 104 114 51 16 80-28 122 12 52 50-9 95 59 136 41 24 137 2 160 105H0Z"/>
+  <path fill="#d8c5ff" d="M1440 546c-67 20-19 98-68 127-39 24-72-14-104 33-28 43 27 97-25 119-45 19-120-19-171 35-24 25-19 72-61 100h429Z"/>
+  <g fill="none" stroke="#482d67" stroke-opacity=".54" stroke-linecap="round" stroke-width="1.8">
+    <path vector-effect="non-scaling-stroke" d="M-11 173C57 156 105 73 57 62c-44-10-39 60 16 62 57 1 70-48 136-52"/>
+    <path vector-effect="non-scaling-stroke" d="M1241 5c46 59 138-7 158 60 12 38-48 59-52 26-4-38 66-31 101 14"/>
+    <path vector-effect="non-scaling-stroke" d="M-10 708c62-34 112 27 77 56-32 26-58-30-13-42 72-19 55 111 151 114"/>
+    <path vector-effect="non-scaling-stroke" d="M1452 729c-56-11-124 23-101 59 24 38 76-11 39-34-53-31-110 30-96 88 14 52 65 83 18 123"/>
+  </g>
+  <g fill="none" stroke="#6f3a84" stroke-opacity=".65" stroke-width="1.4">
+    <path vector-effect="non-scaling-stroke" d="M45 296q4 13 16 16-12 2-16 16-4-14-16-16 12-3 16-16Z"/>
+    <path vector-effect="non-scaling-stroke" d="M1305 218q4 15 18 18-14 3-18 18-4-15-18-18 14-3 18-18Z"/>
+    <path vector-effect="non-scaling-stroke" d="M271 787q3 9 13 12-10 2-13 12-3-10-13-12 10-3 13-12Z"/>
+  </g>
+</svg>

@@ -13,6 +13,10 @@ const pasos = [
   ["Agrega tu diseño", "Sube una imagen o agrega texto. Revisa el frente y la espalda en 3D."],
   ["Pide una cotización", "Indica la talla y la cantidad. Consulta la respuesta en Mis pedidos."],
 ];
+const caminos = [
+  ["design", "Crea tu diseño aquí", "/personalizar", "Personalizar", "M93 2C91 22 58 17 54 43m-7-11 7 11 12-7"],
+  ["catalog", "Revisa nuestro catálogo aquí", "/catalogo", "Ver catálogo", "M7 2C10 23 42 16 46 43m-12-7 12 7 7-11"],
+];
 
 export default function Inicio() {
   const { productos } = useProductos();
@@ -20,23 +24,31 @@ export default function Inicio() {
 
   return (
     <main className="pf-page pf-home">
-      <section className="pf-hero pf-ink-pattern">
+      <section className="pf-hero">
         <div className="pf-hero-copy">
           <span className="pf-kicker">Impresión personalizada</span>
           <h1>Tu diseño.<br /><em>Tu playera.</em></h1>
           <p>Explora los diseños del catálogo o crea el tuyo con texto e imágenes. Pruébalo en el editor antes de pedir una cotización.</p>
-          <div className="pf-hero-actions">
-            <div className="pf-guided-action">
-              <span className="pf-action-cue" id="pf-cue-design">Crea tu diseño aquí <span aria-hidden="true">↓</span></span>
-              <Link to="/personalizar" aria-describedby="pf-cue-design" className="pf-button pf-primary">Personalizar <span aria-hidden="true">↗</span></Link>
+          <nav className="pf-mindmap" aria-labelledby="pf-map-start">
+            <p id="pf-map-start">¿Por dónde quieres empezar?</p>
+            <div className="pf-hero-actions">
+              {caminos.map(([id, mensaje, destino, accion, flecha]) => (
+                <div key={id} className="pf-guided-action">
+                  <svg className="pf-map-arrow" viewBox="0 0 100 46" aria-hidden="true" focusable="false">
+                    <path d={flecha} pathLength="100" />
+                  </svg>
+                  <Link to={destino} aria-describedby={`pf-cue-${id}`} className="pf-map-link">
+                    <span className="pf-action-cue" id={`pf-cue-${id}`}>{mensaje}</span>
+                    <strong>{accion} <span aria-hidden="true">↗</span></strong>
+                  </Link>
+                </div>
+              ))}
             </div>
-            <div className="pf-guided-action">
-              <span className="pf-action-cue" id="pf-cue-catalog">Revisa nuestro catálogo aquí <span aria-hidden="true">↓</span></span>
-              <Link to="/catalogo" aria-describedby="pf-cue-catalog" className="pf-button">Ver catálogo <span aria-hidden="true">→</span></Link>
-            </div>
-          </div>
+          </nav>
         </div>
         <figure className="pf-hero-art">
+          <span className="pf-art-spark pf-art-spark-top" aria-hidden="true">✧</span>
+          <span className="pf-art-spark pf-art-spark-side" aria-hidden="true">✦</span>
           <Playera color="#6739d6" elementos={muestra} modo3D anguloInicial={342} />
           <figcaption>Ejemplo de estampado · Arrastra para girar</figcaption>
         </figure>

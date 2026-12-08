@@ -211,7 +211,7 @@ export default function Personalizar() {
 
   return (
     <main className="pf-page">
-      <div className="pf-page-heading pf-color-heading pf-ink-pattern">
+      <div className="pf-page-heading pf-color-heading">
         <Link className="pf-back" to="/catalogo">← Volver al catálogo</Link>
         <h1>Diseña tu playera</h1>
         <p>Crea tu estampado, pruébalo en el avatar y pide una cotización cuando esté listo.</p>
