@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import MapaCliente from "../components/MapaCliente";
 import { useAuth } from "../context/AuthContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
 
@@ -37,11 +38,15 @@ function Login() {
   };
 
   return (
-    <main style={{ maxWidth: "420px", margin: "4rem auto", padding: "0 1rem" }}>
+    <main className="pf-page" style={{ maxWidth: "510px" }}>
       <div className="catalog-header" style={{ textAlign: "center" }}>
         <h1>Iniciar Sesión</h1>
-        <p>{state?.volverAlEditor ? "Ingresa para volver a tu dise?o y pedir una cotizaci?n." : "Ingresa a tu cuenta de PrintFlow."}</p>
       </div>
+      <MapaCliente titulo={state?.volverAlEditor ? "Retoma tu diseño" : "Entra a tu cuenta"} puntos={[
+        { nombre: "Usa tu correo y contraseña", detalle: "Si es tu primera visita, puedes crear una cuenta debajo del formulario.", actual: true },
+        { nombre: state?.volverAlEditor ? "Vuelve al editor" : "Continúa en PrintFlow",
+          detalle: state?.volverAlEditor ? "Tu borrador se conserva en esta pestaña para que puedas cotizarlo." : "Desde tu cuenta puedes comprar y consultar tus pedidos." },
+      ]} />
 
       <form onSubmit={handleSubmit} className="login-form">
         {error && <div className="error-msg">{error}</div>}

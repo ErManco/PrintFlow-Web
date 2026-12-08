@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
+import MapaCliente from "../components/MapaCliente";
 import { useAuth } from "../context/AuthContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
 
@@ -53,11 +54,15 @@ function Registro() {
   };
 
   return (
-    <main style={{ maxWidth: "420px", margin: "4rem auto", padding: "0 1rem" }}>
+    <main className="pf-page" style={{ maxWidth: "510px" }}>
       <div className="catalog-header" style={{ textAlign: "center" }}>
         <h1>Crear Cuenta</h1>
-        <p>Únete a PrintFlow para hacer tus pedidos.</p>
       </div>
+      <MapaCliente titulo="Empieza a usar PrintFlow" puntos={[
+        { nombre: "Completa tus datos", detalle: "Usa un correo al que tengas acceso.", actual: true },
+        { nombre: state?.volverAlEditor ? "Retoma tu diseño" : "Haz tu primer pedido",
+          detalle: state?.volverAlEditor ? "Si vuelves al editor en esta pestaña, encontrarás tu borrador para continuar." : "Puedes comprar un diseño del catálogo o crear tu propia playera." },
+      ]} />
 
       <form onSubmit={handleSubmit} className="login-form">
         {error && (

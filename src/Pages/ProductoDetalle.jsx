@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import MapaCliente from "../components/MapaCliente";
 import { useParams, useNavigate } from "react-router-dom";
 import { useProductos } from "../context/ProductosContext";
 import { useCarrito } from "../context/CarritoContext";
@@ -52,10 +53,15 @@ function ProductoDetalle() {
   };
 
   return (
-    <main style={{ maxWidth: "1100px", margin: "2rem auto", padding: "0 1.5rem" }}>
+    <main className="pf-page" style={{ maxWidth: "1100px" }}>
       <button onClick={() => navigate("/catalogo")} style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "white", border: "1px solid #e5e7eb", padding: "0.6rem 1.2rem", borderRadius: "8px", cursor: "pointer", fontWeight: "600", color: "#4b5563", marginBottom: "2rem", transition: "all 0.2s" }}>← Volver al catálogo</button>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "3rem", alignItems: "start" }}>
+      <MapaCliente titulo="De la ficha al carrito" puntos={[
+        { nombre: "Elige tu talla", detalle: "Las tallas agotadas aparecen deshabilitadas.", ruta: "#opciones-playera", accion: "Elegir talla" },
+        { nombre: "Ajusta tu selección", detalle: "Escoge color si está disponible e indica cuántas quieres." },
+        { nombre: "Revisa el carrito", detalle: "Agrégala y confirma la cantidad y el total antes de pagar.", ruta: user ? "/carrito" : "/login", accion: user ? "Ver carrito" : "Iniciar sesión" },
+      ]} />
+      <div className="pf-product-detail">
         
         <div style={{ background: "#f9fafb", borderRadius: "24px", padding: "2rem", display: "flex", justifyContent: "center", alignItems: "center", aspectRatio: "1", maxHeight: "500px", overflow: "hidden", border: "1px solid #f3f4f6" }}>
           {imagenAMostrar ? (
@@ -78,7 +84,7 @@ function ProductoDetalle() {
 
           <hr style={{ border: "none", borderTop: "1px solid #e5e7eb", margin: "2rem 0" }} />
 
-          <div style={{ marginBottom: "1.5rem" }}>
+          <div id="opciones-playera" tabIndex={-1} style={{ marginBottom: "1.5rem" }}>
             <h3 style={{ fontSize: "1rem", marginBottom: "0.75rem", color: "#374151" }}>Tallas disponibles</h3>
             <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
               {["S", "M", "L", "XL"].map((talla) => {

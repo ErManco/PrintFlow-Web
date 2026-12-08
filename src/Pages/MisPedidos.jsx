@@ -5,6 +5,7 @@ import { useCarrito } from "../context/CarritoContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
 import VisorDiseno, { IconoOjo } from "../components/VisorDiseno";
 import ChatPedido from "../components/ChatPedido";
+import MapaCliente from "../components/MapaCliente";
 import { supabase } from "../lib/supabase";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -132,17 +133,22 @@ function MisPedidos() {
   };
 
   return (
-    <main>
+    <main className="pf-page">
       <div className="catalog-header">
         <span className="badge-collection">MI CUENTA</span>
         <h1>Mis pedidos</h1>
         <p>Consulta el estado de tus compras y negociaciones.</p>
       </div>
+      <MapaCliente titulo="¿Qué puedes hacer con un pedido?" puntos={[
+        { nombre: "Revisa el estado", detalle: "Abre el pedido para ver sus detalles y acceder a la vista de tu diseño.", ruta: misPedidos.length ? "#lista-pedidos" : "/catalogo", accion: misPedidos.length ? "Ver mis pedidos" : "Explorar el catálogo" },
+        { nombre: "Responde una cotización", detalle: "Si el equipo ya te envió un precio, abre el pedido para revisarlo y decidir si quieres continuar." },
+        { nombre: "Pide ayuda", detalle: "Incluye el número de pedido en tu mensaje.", ruta: "/contacto", accion: "Contactar a PrintFlow" },
+      ]} />
 
       {cargandoPedidos ? (
         <p>Cargando...</p>
       ) : misPedidos.length > 0 ? (
-        <div className="table-container">
+        <div className="table-container pf-client-table" id="lista-pedidos" role="region" aria-label="Lista de pedidos" tabIndex={0}>
           <table className="admin-table">
             <thead>
               <tr><th>ID</th><th>Fecha</th><th>Total</th><th>Estado</th><th>Acciones</th></tr>

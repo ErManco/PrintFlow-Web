@@ -305,10 +305,13 @@ export default function Personalizar() {
       </div>
       <ol className="pf-editor-steps" aria-label="Pasos de personalización">
         {recorrido.map(([paso, nombre], indice) => (
-          <li key={paso}>
+          <li key={paso} data-paso={paso}>
             <button type="button" aria-current={pasoActivo === paso ? "step" : undefined} onClick={() => irAPaso(paso)}>
               <span className="pf-editor-step-number" aria-hidden="true">{indice + 1}</span>
-              {nombre}
+              <span><strong>{nombre}</strong><small>{{
+                color: "Escoge modelo y color", diseno: "Añade texto, imágenes o patrones",
+                vista: "Gira y revisa el resultado", cotizacion: "Indica talla y cantidad",
+              }[paso]}</small></span>
             </button>
           </li>
         ))}
@@ -358,6 +361,14 @@ export default function Personalizar() {
           </fieldset>
           <fieldset ref={disenoRef} tabIndex={-1} data-sugerido={pasoActivo === "diseno"} disabled={enviando || leyendoImagen}>
             <legend>2. Personaliza la prenda</legend>
+            <details className="pf-editor-help">
+              <summary>¿Cómo coloco un diseño?</summary>
+              <ol>
+                <li>Añade texto, una imagen o una figura. Luego selecciona su capa.</li>
+                <li>En la vista de la playera, pulsa <strong>Colocar en 3D</strong> y toca la tela. Para moverlo con precisión, abre <strong>Mapa de impresión</strong> y arrastra la capa.</li>
+                <li>Para cubrir toda la tela, abre <strong>Estampados</strong> y selecciona <strong>Toda la playera</strong>.</li>
+              </ol>
+            </details>
             <div className="pf-actions">
               <button type="button" className="pf-button pf-action-primary" onClick={() => agregarElemento({
                 tipo: "texto", contenido: "Tu texto", color: colorInicialDeTexto(colorPlayera), tamano: 32, fuente: "Arial",
@@ -421,6 +432,11 @@ export default function Personalizar() {
             )}
             {activo && (
               <div className="pf-layer-controls">
+                {!patronCompleto && <button type="button" className="pf-button pf-jump-preview" onClick={() => {
+                  irAPaso("vista");
+                  setPasoActivo("diseno");
+                  setColocando(true);
+                }}>Colocar esta capa en la playera →</button>}
                 {activo.tipo === "patron" && (
                   <label className="pf-field">Cobertura del estampado
                     <select value={patronCompleto ? "prenda" : "parche"} onChange={event => cambiarCobertura(event.target.value)}>

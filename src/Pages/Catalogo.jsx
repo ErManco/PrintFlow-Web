@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
 import { Link } from "react-router-dom";
+import MapaCliente from "../components/MapaCliente";
 import ProductCard from "../components/ProductCard";
 import { useProductos } from "../context/ProductosContext";
 import { useCategorias } from "../context/CategoriasContext";
@@ -26,7 +27,12 @@ export default function Catalogo() {
         <div><h1>Catálogo de playeras</h1><p>Busca por nombre o categoría y abre un diseño para ver sus detalles.</p></div>
         <Link className="pf-button pf-primary" to="/personalizar">Crear mi playera →</Link>
       </div>
-      <div className="pf-catalog-filters">
+      <MapaCliente titulo="Encuentra tu próxima playera" puntos={[
+        { nombre: "Filtra el catálogo", detalle: "Busca por nombre o elige una categoría.", ruta: "#filtros-catalogo", accion: "Ir a los filtros" },
+        { nombre: "Abre un diseño", detalle: "En su ficha puedes escoger talla y ver los colores disponibles." },
+        { nombre: "Crea el tuyo", detalle: "Si tienes una idea propia, arma tu playera desde cero.", ruta: "/personalizar", accion: "Abrir el editor" },
+      ]} />
+      <div className="pf-catalog-filters" id="filtros-catalogo" tabIndex={-1}>
         <label className="pf-field">Buscar diseños
           <input type="search" value={busqueda} onChange={event => setBusqueda(event.target.value)} placeholder="Nombre, categoría o descripción" />
         </label>

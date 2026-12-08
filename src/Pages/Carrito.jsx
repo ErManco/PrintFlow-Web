@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import MapaCliente from "../components/MapaCliente";
 import { useCarrito } from "../context/CarritoContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
 
@@ -14,7 +15,7 @@ function Carrito() {
 
   if (carrito.length === 0) {
     return (
-      <main className="empty-state">
+      <main className="pf-page empty-state">
         <div className="empty-icon-container">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
             <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
@@ -22,20 +23,26 @@ function Carrito() {
         </div>
         <h3 className="empty-title">Tu carrito está vacío</h3>
         <p className="empty-text">Parece que aún no has agregado ninguna playera.</p>
-        <button className="btn-primary" style={{ marginTop: "1.5rem" }} onClick={() => navigate("/catalogo")}>
-          Ir al catálogo
-        </button>
+        <MapaCliente titulo="¿Qué quieres hacer?" puntos={[
+          { nombre: "Comprar un diseño", ruta: "/catalogo", accion: "Ir al catálogo" },
+          { nombre: "Crear mi playera", ruta: "/personalizar", accion: "Abrir el editor" },
+        ]} />
       </main>
     );
   }
 
   return (
-    <main style={{ maxWidth: "800px", margin: "0 auto" }}>
+    <main className="pf-page" style={{ maxWidth: "950px" }}>
       <div className="catalog-header">
         <h1>Tu Carrito</h1>
       </div>
+      <MapaCliente titulo="Cómo finalizar tu compra" puntos={[
+        { nombre: "Revisa tu carrito", detalle: "Verifica talla, color y cantidad.", actual: true },
+        { nombre: "Continúa al pago", detalle: "Comprueba el total y elige cómo pagar.", ruta: "#total-carrito", accion: "Ver el total" },
+        { nombre: "Sigue tu pedido", detalle: "Consulta su estado después de pagar.", ruta: "/mis-pedidos", accion: "Mis pedidos" },
+      ]} />
 
-      <div className="table-container" style={{ marginBottom: "2rem" }}>
+      <div className="table-container pf-client-table" role="region" aria-label="Productos en tu carrito" tabIndex={0}>
         <table className="admin-table">
           <thead>
             <tr>
@@ -67,7 +74,7 @@ function Carrito() {
         </table>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f9fafb", padding: "1.5rem", borderRadius: "12px" }}>
+      <div className="pf-cart-total" id="total-carrito" tabIndex={-1}>
         <h2 style={{ fontSize: "1.5rem" }}>Total: <span style={{ color: "#4f46e5" }}>${total.toFixed(2)} MXN</span></h2>
         <button className="btn-primary btn-large" onClick={() => navigate("/pago")}>Proceder al Pago</button>
       </div>

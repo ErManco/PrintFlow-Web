@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
+import MapaCliente from "../components/MapaCliente";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { usePedidos } from "../context/PedidosContext";
@@ -57,8 +58,13 @@ export default function Pago() {
   };
 
   return (
-    <main style={{ maxWidth: "600px", margin: "4rem auto", padding: "0 1rem" }}>
+    <main className="pf-page" style={{ maxWidth: "680px" }}>
       <div className="catalog-header" style={{ textAlign: "center" }}><h1>Finalizar Compra</h1></div>
+      <MapaCliente titulo="Tu ruta de pago" puntos={[
+        { nombre: "Revisa tu compra", ruta: "/carrito", accion: "Volver al carrito" },
+        { nombre: "Elige un método", detalle: "Pulsa Pagar para completar el pago con el proveedor elegido.", actual: true },
+        { nombre: "Consulta el estado", detalle: "Al regresar, abre Mis pedidos para revisar la confirmación." },
+      ]} />
       <div style={{ background: "white", padding: "2rem", borderRadius: "16px", border: "1px solid #e5e7eb" }}>
         <p style={{ fontSize: "1.2rem", marginBottom: "1.5rem", textAlign: "center" }}>Total a pagar: <strong>${total.toFixed(2)} MXN</strong></p>
         <p style={{ marginBottom: "1rem", fontWeight: "bold" }}>Selecciona tu método de pago:</p>

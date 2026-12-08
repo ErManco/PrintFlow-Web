@@ -87,13 +87,30 @@
 .pf-editor-step-number { display: grid; place-items: center; flex: 0 0 1.55rem; height: 1.55rem; border-radius: 50%; background: #eee9fb; color: #4433a3; }
 .pf-editor-steps button[aria-current="step"] { border-color: #6550da; background: #f3efff; }
 .pf-editor-steps button[aria-current="step"] .pf-editor-step-number { background: #5341d6; color: white; }
+.pf-editor-steps { gap: .9rem; }
+.pf-editor-steps li { position: relative; }
+.pf-editor-steps button { height: 100%; min-height: 65px; background: #fff2c7; border-color: #dcc47d; }
+.pf-editor-steps [data-paso="diseno"] button { background: #f2e6ff; border-color: #c8b1e1; }
+.pf-editor-steps [data-paso="vista"] button { background: #dff5f1; border-color: #add1cb; }
+.pf-editor-steps [data-paso="cotizacion"] button { background: #ffedf5; border-color: #deb4ca; }
+.pf-editor-steps button[aria-current="step"] { outline: 2px solid #7651b9; outline-offset: 1px; }
+.pf-editor-steps button small { display: block; margin-top: .15rem; color: #473b57; font-size: .73rem; font-weight: 500; line-height: 1.3; }
+.pf-editor-steps li:not(:last-child)::after {
+  content: "→"; position: absolute; top: 50%; right: -.94rem; transform: translateY(-50%);
+  z-index: 1; color: #684392; font-weight: 800; pointer-events: none;
+}
+.pf-editor-help { margin-bottom: .8rem; padding: .65rem .75rem; border: 1px solid #decdec; border-radius: .65rem; background: #faf4ff; color: #443153; font-size: .85rem; }
+.pf-editor-help summary { cursor: pointer; font-weight: 700; }
+.pf-editor-help ol { margin: .55rem 0 0 1.2rem; display: grid; gap: .4rem; line-height: 1.45; }
+.pf-tools .pf-jump-preview { margin-bottom: .35rem; color: #174d62; background: #effaff; border-color: #a9d9e5; }
 .pf-tools fieldset[data-sugerido="true"], .pf-workspace[data-sugerido="true"] {
   border-color: #745ee6; box-shadow: 0 0 0 2px #dcd3ff;
   animation: pf-cue 1.05s ease-out 2;
 }
 @keyframes pf-cue { from { box-shadow: 0 0 0 0 #745ee64d; } to { box-shadow: 0 0 0 7px #745ee600; } }
-@media (max-width: 440px) {
+@media (max-width: 700px) {
   .pf-editor-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-editor-steps li:nth-child(2)::after { content: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pf-tools fieldset[data-sugerido="true"], .pf-workspace[data-sugerido="true"] { animation: none; }
@@ -320,6 +337,25 @@ body::before {
 .pf-tools .pf-dropzone small { margin: 0; }
 .pf-tools .pf-action-primary { border-color: #b29ee8; background: #f0eaff; color: #492d9b; }
 .pf-workspace button.pf-edit-preview { background: #effaff; color: #174d62; border-color: #9bd6e8; }
+.pf-contact { max-width: 920px; padding-bottom: max(5rem, env(safe-area-inset-bottom)); }
+.pf-contact-form {
+  padding: clamp(1rem, 4vw, 2rem);
+  background: #fff;
+  border: 1px solid var(--pf-border);
+  border-radius: 1rem;
+  scroll-margin-top: 1rem;
+}
+.pf-contact-form form { display: grid; min-width: 0; gap: .9rem; margin-top: .7rem; }
+.pf-contact-form input[name], .pf-contact-form textarea { font-size: 1rem; }
+.pf-contact-form textarea { width: 100%; padding: .65rem; border: 1px solid #cfcadd; border-radius: .5rem; color: inherit; resize: vertical; }
+.pf-contact-form .pf-button { justify-self: start; }
+.pf-contact-form > div p { margin-block: .5rem .8rem; }
+.pf-contact-error { padding: .6rem .75rem; border-radius: .5rem; color: #842039; background: #ffedf2; }
+.pf-contact .pf-client-map a { display: inline-block; max-width: 100%; padding-block: .3rem; overflow-wrap: anywhere; }
+.pf-product-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: clamp(1rem, 4vw, 3rem); align-items: start; }
+.pf-client-table { overflow-x: auto; margin-bottom: 1.5rem; }
+.pf-client-table table { min-width: 520px; }
+.pf-cart-total { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; padding: 1rem; border-radius: .8rem; background: #f7f0ff; }
 @media (max-width: 750px) {
   .pf-hero { grid-template-columns: minmax(0, 1fr); }
   .pf-hero-copy { justify-self: center; width: min(100%, 32rem); }
