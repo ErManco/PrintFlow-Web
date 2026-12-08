@@ -6,7 +6,7 @@ export const superficies = [
 
 export const cortes = [
   ["jersey-claro", "Jersey claro"], ["jersey-contraste", "Jersey contraste"], ["camiseta-entallada", "Camiseta entallada"],
-  ["oversize", "Oversize"], ["manga-corta", "Manga clásica"], ["sin-mangas", "Sin mangas"],
+  ["oversize", "Oversize"], ["sin-mangas", "Sin mangas"],
 ];
 
 export function capaContinua(capa) {
