@@ -26,11 +26,10 @@ export default function Catalogo() {
       <div className="pf-catalog-hero">
         <div className="pf-catalog-intro">
           <h1>Catálogo de <em>playeras.</em></h1>
-          <p>Elige un diseño de la colección o empieza una playera con tu propia idea.</p>
+          <p>Explora nuestra colección de playeras estampadas.</p>
         </div>
-        <MapaCliente titulo="¿Por dónde quieres empezar?" puntos={[
-          { nombre: "Explora la colección", detalle: "Encuentra un diseño por nombre o categoría.", ruta: "#filtros-catalogo", accion: "Buscar diseños" },
-          { nombre: "Crea tu diseño", detalle: "Elige un modelo y añade tu propio estampado.", ruta: "/personalizar", accion: "Personalizar" },
+        <MapaCliente titulo="¿Tienes un diseño propio?" puntos={[
+          { nombre: "Haz tu playera a tu gusto", detalle: "Elige el modelo, sube tu diseño y pruébalo en 3D.", ruta: "/personalizar", accion: "Personalizar mi playera" },
         ]} />
       </div>
       <div className="pf-catalog-filters" id="filtros-catalogo" tabIndex={-1}>

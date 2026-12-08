@@ -41,6 +41,7 @@
   padding: .15rem .3rem .45rem;
 }
 .pf-client-map[data-ramas="2"] ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pf-client-map[data-ramas="1"] ol { grid-template-columns: minmax(0, 1fr); max-width: 24rem; margin-inline: auto; }
 .pf-client-map li {
   --node-color: #632651;
   --node-paper: #ffd9e9;

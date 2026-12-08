@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import "./MapaCliente.css";
 
 const flechas = {
+  1: [["M300 4C334 18 280 36 300 56", "m286 51 14 6 3-14"]],
   2: [
     ["M285 4C275 31 202 19 150 56", "m151 42-2 15 15-3"],
     ["M315 4C325 31 398 19 450 56", "m449 42 2 15-15-3"],

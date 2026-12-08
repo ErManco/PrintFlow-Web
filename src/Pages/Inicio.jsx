@@ -2,11 +2,11 @@
 import { useProductos } from "../context/ProductosContext";
 import ProductCard from "../components/ProductCard";
 import Playera from "../components/Playera";
+import logoPrintFlow from "../assets/LogoPrintFlow.png";
 import "./PrintFlow.css";
 
 const muestra = [
-  { id: 1, superficie: "cuerpo", tipo: "texto", contenido: "PRINT", x: 50, y: 37, color: "#2c1d5a", tamano: 48, fuente: "Arial" },
-  { id: 2, superficie: "cuerpo", tipo: "texto", contenido: "FLOW", x: 50, y: 47, color: "#8052c0", tamano: 48, fuente: "Arial" },
+  { id: 1, superficie: "cuerpo", tipo: "imagen", url: logoPrintFlow, nombre: "Logo de PrintFlow", x: 50, y: 41, tamano: 122 },
 ];
 const pasos = [
   ["Elige la playera", "Abre el editor y escoge el color de la prenda."],
@@ -49,8 +49,8 @@ export default function Inicio() {
         <figure className="pf-hero-art">
           <span className="pf-art-spark pf-art-spark-top" aria-hidden="true">✧</span>
           <span className="pf-art-spark pf-art-spark-side" aria-hidden="true">✦</span>
-          <Playera color="#dcd2f5" elementos={muestra} modo3D corte="oversize" anguloInicial={338} />
-          <figcaption>Ejemplo de estampado · Arrastra para girar</figcaption>
+          <Playera color="#dcd2f5" elementos={muestra} modo3D corte="oversize" anguloInicial={348} />
+          <figcaption>Logo de PrintFlow · Arrastra para girar</figcaption>
         </figure>
       </section>
 
