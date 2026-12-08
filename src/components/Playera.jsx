@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
+import Playera3D from "./Playera3D";
 import "./Playera.css";
 
-const caras = ["frente", "espalda"];
+const sinElementos = [];
 
 function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
   const arrastre = useRef(null);
@@ -43,16 +44,18 @@ function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
   );
 }
 
-export default function Playera({ color, elementos = [], cara = "frente", modo3D = false, activo, seleccionar, mover, anguloInicial = 0 }) {
+export default function Playera({ color, elementos = sinElementos, cara = "frente", modo3D = false, activo, seleccionar, mover, anguloInicial = 0 }) {
   const [angulo, setAngulo] = useState(anguloInicial);
+  const [sinWebGL, setSinWebGL] = useState(false);
+  const girando = modo3D && !sinWebGL;
   const arrastre = useRef(null);
   const contenedor = useRef(null);
 
   return (
     <div className="pf-shirt-preview">
-      <div className={`pf-shirt-scene ${modo3D ? "is-3d" : ""}`}
+      <div className={`pf-shirt-scene ${girando ? "is-3d" : ""}`}
         onPointerDown={event => {
-          if (!modo3D || event.button !== 0) return;
+          if (!girando || event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           arrastre.current = { id: event.pointerId, x: event.clientX, angulo };
         }}
@@ -62,22 +65,22 @@ export default function Playera({ color, elementos = [], cara = "frente", modo3D
           setAngulo(((inicio.angulo + (event.clientX - inicio.x) * 1.3) % 360 + 360) % 360);
         }}
         onLostPointerCapture={() => { arrastre.current = null; }}>
-        <div className="pf-shirt-model" style={{ "--shirt": color, "--turn": `${modo3D ? angulo : 0}deg` }}>
-          {modo3D && [-7, -5, -3, -1, 1, 3, 5, 7].map(depth => (
-            <div key={depth} className="pf-shirt-fabric pf-shirt-depth" style={{ transform: `translateZ(${depth}px)` }} />
-          ))}
-          {(modo3D ? caras : [cara]).map(lado => (
-            <Cara key={lado} cara={lado} elementos={elementos} activo={activo} contenedor={contenedor}
+        {girando ? (
+          <Playera3D color={color} elementos={elementos} angulo={angulo} onUnavailable={setSinWebGL} />
+        ) : (
+          <div className="pf-shirt-model" style={{ "--shirt": color }}>
+            <Cara key={cara} cara={cara} elementos={elementos} activo={activo} contenedor={contenedor}
               seleccionar={modo3D ? undefined : seleccionar} mover={mover} />
-          ))}
-        </div>
+          </div>
+        )}
       </div>
-      {modo3D && (
+      {girando && (
         <label className="pf-rotation">
           Giro de la playera
           <input type="range" min="0" max="360" value={Math.round(angulo)} onChange={event => setAngulo(Number(event.target.value))} />
         </label>
       )}
+      {modo3D && sinWebGL && <p className="pf-rotation" role="status">Vista plana. El navegador no pudo abrir la vista 3D.</p>}
     </div>
   );
 }

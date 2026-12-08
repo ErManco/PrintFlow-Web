@@ -3,15 +3,13 @@
 .pf-shirt-scene.is-3d { cursor: grab; touch-action: pan-y; }
 .pf-shirt-scene.is-3d:active { cursor: grabbing; }
 .pf-shirt-model, .pf-shirt-face, .pf-shirt-fabric, .pf-shirt-print { position: absolute; inset: 0; }
-.pf-shirt-model { transform-style: preserve-3d; transform: rotateY(var(--turn)); }
 .pf-shirt-fabric {
   clip-path: polygon(10% 22%, 34% 12%, 42% 11%, 46% 17%, 50% 19%, 54% 17%, 58% 11%, 66% 12%, 90% 22%, 98% 42%, 80% 51%, 74% 40%, 74% 90%, 68% 92%, 32% 92%, 26% 90%, 26% 40%, 20% 51%, 2% 42%);
   background: linear-gradient(105deg, #0004, transparent 29%, #fff2 52%, #0004 88%), var(--shirt, #fff);
 }
 .pf-shirt-face { filter: drop-shadow(0 12px 12px #21234930); }
-.is-3d .pf-shirt-face { filter: none; backface-visibility: hidden; transform: translateZ(9px); }
-.is-3d .pf-shirt-espalda { transform: rotateY(180deg) translateZ(9px); }
-.pf-shirt-depth { background: color-mix(in srgb, var(--shirt) 68%, #1e2438); }
+.pf-shirt-scene.is-3d::before { content: ""; position: absolute; inset: auto 23% 3% 23%; height: 10%; background: radial-gradient(ellipse, #30234945, transparent 70%); pointer-events: none; }
+.pf-avatar-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .pf-shirt-neck { position: absolute; top: 11%; left: 41%; width: 18%; height: 10%; border-bottom: 3px solid #161c3038; border-radius: 50%; pointer-events: none; }
 .pf-shirt-espalda .pf-shirt-neck { height: 6%; }
 .pf-shirt-print { container-type: inline-size; }

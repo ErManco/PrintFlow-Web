@@ -55,7 +55,7 @@ export default function Personalizar() {
   const capas = elementos.filter(el => el.vista === cara);
   const activo = capas.find(el => el.id === idActivo);
   const tieneDiseno = elementos.some(el => el.tipo === "imagen" || el.contenido.trim());
-  const pasoActivo = pasoElegido || (!tieneDiseno ? "diseno" : revisado ? "cotizacion" : "vista");
+  const pasoActivo = pasoElegido || (!tieneDiseno ? "color" : revisado ? "cotizacion" : "vista");
 
   useEffect(() => {
     if (enviado) return;
@@ -70,10 +70,10 @@ export default function Personalizar() {
     return () => window.clearTimeout(temporizador);
   }, [colorPlayera, elementos, talla, cantidad, cara, enviado]);
 
-  const guia = !tieneDiseno
-    ? "Agrega un texto o sube una imagen para empezar."
-    : modo3D
-      ? "Arrastra la playera o usa el control de giro para revisar los dos lados."
+  const guia = modo3D
+    ? "Arrastra el maniquí o usa el control de giro. Puedes cambiar el color aquí y volver a editar el estampado cuando quieras."
+    : !tieneDiseno
+      ? "Elige un color y pulsa Agregar diseño para escribir un texto o subir tu imagen."
       : activo
         ? "Arrastra el elemento seleccionado o usa los controles de posición."
         : "Selecciona un elemento para editarlo o abre la vista 3D para revisar tu diseño.";
@@ -139,8 +139,8 @@ export default function Personalizar() {
   }
 
   function elegirCara(lado) {
+    if (cara !== lado) setIdActivo(null);
     setCara(lado);
-    setIdActivo(null);
     setModo3D(false);
   }
 
@@ -211,10 +211,10 @@ export default function Personalizar() {
 
   return (
     <main className="pf-page">
-      <div className="pf-page-heading">
+      <div className="pf-page-heading pf-color-heading pf-ink-pattern">
         <Link className="pf-back" to="/catalogo">← Volver al catálogo</Link>
         <h1>Diseña tu playera</h1>
-        <p>Elige el color, personaliza ambos lados y envía el diseño a cotización.</p>
+        <p>Usa el editor para crear tu estampado, pruébalo en el maniquí y pide una cotización cuando esté listo.</p>
       </div>
       <ol className="pf-editor-steps" aria-label="Pasos de personalización">
         {recorrido.map(([paso, nombre], indice) => (
@@ -236,12 +236,12 @@ export default function Personalizar() {
                 </button>
               ))}
             </div>
-            <button ref={vistaRef} type="button" className="pf-view-toggle" data-sugerido={pasoActivo === "vista" && !modo3D}
-              aria-pressed={modo3D} onClick={() => {
+            <button ref={vistaRef} type="button" className={modo3D ? "pf-edit-preview" : "pf-view-toggle"}
+              data-sugerido={pasoActivo === "vista" && !modo3D} onClick={() => {
                 setPasoElegido(null);
                 if (modo3D) setModo3D(false);
                 else abrirVista();
-              }}>Vista 3D</button>
+              }}>{modo3D ? "Volver a editar" : "Ver en 3D"}</button>
           </div>
           <Playera key={modo3D ? cara : "edicion"} color={colorPlayera} elementos={elementos} cara={cara}
             modo3D={modo3D} anguloInicial={cara === "espalda" ? 180 : 0} activo={idActivo} seleccionar={setIdActivo} mover={mover} />
@@ -255,24 +255,27 @@ export default function Personalizar() {
         </section>
         <form className="pf-tools" onSubmit={solicitarCotizacion}>
           <fieldset ref={colorRef} tabIndex={-1} data-sugerido={pasoActivo === "color"} disabled={enviando}>
-            <legend>1. Elige el color</legend>
+            <legend>1. Elige el color de la playera</legend>
             <div className="pf-swatches">
               {colores.map(([nombre, hex]) => (
                 <button key={hex} type="button" title={nombre} aria-label={nombre} aria-pressed={colorPlayera === hex}
-                  style={{ backgroundColor: hex }} onClick={() => setColorPlayera(hex)} />
+                  style={{ backgroundColor: hex }} onClick={() => { setColorPlayera(hex); setPasoElegido(tieneDiseno ? null : "diseno"); }} />
               ))}
               <label className="pf-custom-color" title="Color personalizado">
-                <input aria-label="Color personalizado" type="color" value={colorPlayera} onChange={event => setColorPlayera(event.target.value)} />
+                <input aria-label="Color personalizado" type="color" value={colorPlayera} onChange={event => {
+                  setColorPlayera(event.target.value);
+                  setPasoElegido(tieneDiseno ? null : "diseno");
+                }} />
               </label>
             </div>
           </fieldset>
           <fieldset ref={disenoRef} tabIndex={-1} data-sugerido={pasoActivo === "diseno"} disabled={enviando || leyendoImagen}>
             <legend>2. Personaliza el {cara === "frente" ? "frente" : "reverso"}</legend>
             <div className="pf-actions">
-              <button type="button" className="pf-button" onClick={() => agregarElemento({ tipo: "texto", contenido: "Tu texto", color: "#24243f", tamano: 32, fuente: "Arial" })}>+ Texto</button>
-              <label className="pf-button pf-upload">
+              <button type="button" className="pf-button pf-action-primary" onClick={() => agregarElemento({ tipo: "texto", contenido: "Tu texto", color: "#24243f", tamano: 32, fuente: "Arial" })}>Escribir texto</button>
+              <label className="pf-button pf-upload pf-action-image">
                 <input type="file" accept="image/png,image/jpeg,image/webp" onChange={agregarImagen} />
-                {leyendoImagen ? "Abriendo imagen…" : "+ Imagen"}
+                {leyendoImagen ? "Abriendo imagen…" : "Subir imagen"}
               </label>
             </div>
             <small>PNG, JPG o WebP · Hasta 2 MB</small>

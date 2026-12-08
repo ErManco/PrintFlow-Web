@@ -22,8 +22,8 @@ export default function Catalogo() {
 
   return (
     <main className="pf-page">
-      <div className="pf-page-heading pf-catalog-heading">
-        <div><h1>Catálogo de playeras</h1><p>Encuentra un diseño o crea una playera a tu gusto.</p></div>
+      <div className="pf-page-heading pf-catalog-heading pf-color-heading pf-ink-pattern">
+        <div><h1>Catálogo de playeras</h1><p>Busca por nombre o categoría y abre un diseño para ver sus detalles.</p></div>
         <Link className="pf-button pf-primary" to="/personalizar">Crear mi playera →</Link>
       </div>
       <div className="pf-catalog-filters">
