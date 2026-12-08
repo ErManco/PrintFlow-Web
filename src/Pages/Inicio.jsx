@@ -1,5 +1,6 @@
 ﻿import { Link } from "react-router-dom";
 import { useProductos } from "../context/ProductosContext";
+import { useState } from "react";
 import ProductCard from "../components/ProductCard";
 import Playera from "../components/Playera";
 import logoPrintFlow from "../assets/LogoPrintFlow.png";
@@ -9,15 +10,13 @@ import "./PrintFlow.css";
 const muestra = [
   { id: 1, superficie: "cuerpo", tipo: "imagen", url: logoPrintFlow, nombre: "Logo de PrintFlow", x: 50, y: 41, tamano: 122 },
 ];
-const pasos = [
-  ["Elige la playera", "Abre el editor y escoge el color de la prenda."],
-  ["Agrega tu diseño", "Sube una imagen o agrega texto. Revisa el frente y la espalda en 3D."],
-  ["Pide una cotización", "Indica la talla y la cantidad. Consulta la respuesta en Mis pedidos."],
-];
 export default function Inicio() {
-  const { productos } = useProductos();
+  const { productos, cargando } = useProductos();
+  const [catalogoEnPausa, setCatalogoEnPausa] = useState(false);
   const destacados = productos.slice(0, 3);
-  const vistaCatalogo = productos.filter(producto => producto.imagen).slice(0, 2);
+  const galeria = productos.filter(producto => producto.imagen).slice(0, 10);
+  const vistaCatalogo = galeria.slice(0, 2);
+  const galeriaAnimada = galeria.length > 1;
 
   return (
     <main className="pf-page pf-home">
@@ -76,13 +75,41 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="pf-home-steps" aria-labelledby="como-funciona">
-        <h2 id="como-funciona" tabIndex={-1}>De tu idea a una cotización</h2>
-        <ol>
-          {pasos.map(([titulo, descripcion]) => (
-            <li key={titulo}><div><h3>{titulo}</h3><p>{descripcion}</p></div></li>
-          ))}
-        </ol>
+      <section className="pf-home-galeria" aria-labelledby="vista-catalogo">
+        <div className="pf-home-galeria-heading">
+          <h2 id="vista-catalogo">Un vistazo al catálogo <span aria-hidden="true">✦</span></h2>
+          <div className="pf-home-galeria-acciones">
+            {galeriaAnimada && (
+              <button className="pf-button pf-home-galeria-pausa" type="button" onClick={() => setCatalogoEnPausa(enPausa => !enPausa)}>
+                {catalogoEnPausa ? "Reanudar" : "Pausar"}
+              </button>
+            )}
+            <Link className="pf-button pf-primary" to="/catalogo">Ir al catálogo <span aria-hidden="true">↗</span></Link>
+          </div>
+        </div>
+        {galeria.length > 0 ? (
+          <div className="pf-home-galeria-ventana">
+            <div
+              className="pf-home-galeria-cinta"
+              data-animada={galeriaAnimada}
+              data-en-pausa={catalogoEnPausa}
+              style={{ "--pf-galeria-duracion": `${Math.max(24, galeria.length * 6)}s` }}
+            >
+              {(galeriaAnimada ? [false, true] : [false]).map(copia => (
+                <ul className="pf-home-galeria-grupo" key={String(copia)} aria-hidden={copia || undefined}>
+                  {galeria.map(producto => (
+                    <li className="pf-home-galeria-tarjeta" key={producto.id}>
+                      <img src={producto.imagen} alt="" loading="lazy" decoding="async" />
+                      <span>{producto.titulo}</span>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p role="status">{cargando ? "Cargando catálogo…" : "Por ahora no hay fotos para mostrar aquí."}</p>
+        )}
       </section>
 
       {destacados.length > 0 && (
