@@ -21,6 +21,12 @@
 
 La función de soporte valida el permiso en `app_metadata` de Supabase Auth. El estampado completo se guarda dentro de la configuración JSON del pedido y usa el esquema de pedidos existente.
 
+## Alertas de administración
+
+Aplica [20261208000000_alertas_admin.sql](supabase/migrations/20261208000000_alertas_admin.sql) en el **SQL Editor** después de la migración de soporte. El botón **Alertas** del encabezado usa el mismo permiso `printflow_soporte_admin` descrito arriba. Cada cuenta autorizada tiene su propio conteo de alertas sin leer.
+
+Las alertas se generan al guardar el primer artículo personalizado de una solicitud de cotización y al recibir un mensaje enviado por un cliente en Soporte en vivo. Un clic abre el pedido o la conversación correspondiente. Las alertas quedan guardadas para la próxima visita si la persona administradora tenía PrintFlow cerrado. Para probar la instalación, crea una cotización y envía un mensaje de soporte desde una cuenta cliente después de aplicar la migración.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Playera3D from "./Playera3D";
 import Estampa from "./Estampa";
 import { nombreDeCapa } from "./estampados";
 import { puntoEstampado } from "./puntoEstampado";
+import { cargarOversize, corteOversize } from "./modeloOversize";
 import { superficies } from "./superficies";
 import "./Playera.css";
 
@@ -77,10 +78,27 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
   const angulo = anguloControlado ?? anguloInterno;
   const setAngulo = cambiarAngulo ?? setAnguloInterno;
   const [sinWebGL, setSinWebGL] = useState(false);
-  const girando = modo3D && !sinWebGL;
+  const [cargaModelo, setCargaModelo] = useState(null);
+  const requiereModelo = modo3D && corte === corteOversize;
+  const modelo = requiereModelo ? cargaModelo?.modelo : undefined;
+  const falloModelo = requiereModelo && cargaModelo?.error;
+  const cargandoModelo = requiereModelo && !cargaModelo && !sinWebGL;
+  const girando = modo3D && !sinWebGL && !falloModelo && !cargandoModelo;
   const arrastre = useRef(null);
-  if (modo3D && sinWebGL && alternativa) {
-    return <><p role="status">Vista 2D disponible. El navegador no pudo abrir la prenda 3D.</p>{alternativa}</>;
+
+  useEffect(() => {
+    if (!requiereModelo || sinWebGL) return;
+    let vigente = true;
+    cargarOversize().then(
+      modelo => { if (vigente) setCargaModelo({ modelo }); },
+      () => { if (vigente) setCargaModelo({ error: true }); },
+    );
+    return () => { vigente = false; };
+  }, [requiereModelo, sinWebGL]);
+
+  const mensajeAlternativa = falloModelo ? "No se pudo cargar el modelo oversize." : "El navegador no pudo abrir la prenda 3D.";
+  if (modo3D && (sinWebGL || falloModelo) && alternativa) {
+    return <><p role="status">{mensajeAlternativa} Puedes seguir editando en el mapa de impresión.</p>{alternativa}</>;
   }
 
   return (
@@ -91,7 +109,7 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
           const rect = event.currentTarget.getBoundingClientRect();
           const x = 2 * (event.clientX - rect.left) / rect.width - 1;
           const y = 1 - 2 * (event.clientY - rect.top) / rect.height;
-          const punto = puntoEstampado(corte, angulo, zoom, rect.width / rect.height, x, y);
+          const punto = puntoEstampado(corte, angulo, zoom, rect.width / rect.height, x, y, modelo);
           if (punto) colocarEnPrenda(punto);
         }}
         onPointerDown={event => {
@@ -105,8 +123,8 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
           setAngulo(((inicio.angulo + (event.clientX - inicio.x) * 1.3) % 360 + 360) % 360);
         }}
         onLostPointerCapture={() => { arrastre.current = null; }}>
-        {girando ? (
-          <Playera3D color={color} elementos={elementos} angulo={angulo} zoom={zoom} corte={corte} onUnavailable={setSinWebGL} />
+        {cargandoModelo ? <p className="pf-garment-loading" role="status">Cargando la camiseta oversize…</p> : girando ? (
+          <Playera3D color={color} elementos={elementos} angulo={angulo} zoom={zoom} corte={corte} modelo={modelo} onUnavailable={setSinWebGL} />
         ) : (
           <div className="pf-shirt-model" style={{ "--shirt": color }}>
             <CapasPlayera key={cara} cara={cara} elementos={elementos.filter(el => (el.vista || "frente") === cara)} activo={activo}
@@ -129,7 +147,7 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
           )}
         </div>
       )}
-      {modo3D && sinWebGL && <p className="pf-rotation" role="status">Vista plana. El navegador no pudo abrir la vista 3D.</p>}
+      {modo3D && (sinWebGL || falloModelo) && <p className="pf-rotation" role="status">Vista plana. {mensajeAlternativa}</p>}
     </div>
   );
 }

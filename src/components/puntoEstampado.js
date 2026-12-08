@@ -1,7 +1,8 @@
 import { playeraMesh } from "./playeraMesh";
 
-export function puntoEstampado(corte, angulo, zoom, aspect, pantallaX, pantallaY) {
-  const vertices = playeraMesh(corte);
+export function puntoEstampado(corte, angulo, zoom, aspect, pantallaX, pantallaY, modelo) {
+  const vertices = modelo?.vertices || playeraMesh(corte);
+  const paso = modelo ? 11 : 9;
   const theta = angulo * Math.PI / 180;
   const c = Math.cos(theta);
   const s = Math.sin(theta);
@@ -17,10 +18,10 @@ export function puntoEstampado(corte, angulo, zoom, aspect, pantallaX, pantallaY
 
   let cercano = -Infinity;
   let punto = null;
-  for (let i = 0; i < vertices.length; i += 27) {
+  for (let i = 0; i < vertices.length; i += 3 * paso) {
     const a = proyectar(i);
-    const b = proyectar(i + 9);
-    const d = proyectar(i + 18);
+    const b = proyectar(i + paso);
+    const d = proyectar(i + 2 * paso);
     const determinante = (b[1] - d[1]) * (a[0] - d[0]) + (d[0] - b[0]) * (a[1] - d[1]);
     if (Math.abs(determinante) < 1e-9) continue;
     const dx = pantallaX - d[0];
@@ -33,17 +34,17 @@ export function puntoEstampado(corte, angulo, zoom, aspect, pantallaX, pantallaY
     if (fondo <= cercano) continue;
     cercano = fondo;
     const material = vertices[i + 6];
-    if (material === 2 || material === 3) {
+    if (material === 2 || material === 3 || (modelo && determinante < 0)) {
       punto = null;
       continue;
     }
     const pesos = [u / a[3], v / b[3], t / d[3]];
     const suma = pesos[0] + pesos[1] + pesos[2];
-    const leer = eje => (pesos[0] * vertices[i + eje] + pesos[1] * vertices[i + 9 + eje]
-      + pesos[2] * vertices[i + 18 + eje]) / suma;
+    const leer = eje => (pesos[0] * vertices[i + eje] + pesos[1] * vertices[i + paso + eje]
+      + pesos[2] * vertices[i + 2 * paso + eje]) / suma;
     punto = {
       superficie: material === 0 ? "cuerpo" : material === 1 ? "manga-izquierda" : "manga-derecha",
-      x: (material === 0 ? (leer(7) + .5) % 1 : leer(7)) * 100,
+      x: ((leer(7) + (material === 0 ? .5 : 0)) % 1) * 100,
       y: leer(8) * 100,
     };
   }

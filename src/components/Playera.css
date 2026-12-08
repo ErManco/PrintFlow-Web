@@ -11,6 +11,7 @@
 .pf-shirt-face { filter: drop-shadow(0 12px 12px #21234930); }
 .pf-shirt-scene.is-3d::before { content: ""; position: absolute; inset: auto 23% 3% 23%; height: 10%; background: radial-gradient(ellipse, #30234945, transparent 70%); pointer-events: none; }
 .pf-garment-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.pf-garment-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #554569; font-size: .9rem; text-align: center; }
 .pf-shirt-neck { position: absolute; top: 11%; left: 41%; width: 18%; height: 10%; border-bottom: 3px solid #161c3038; border-radius: 50%; pointer-events: none; }
 .pf-shirt-espalda .pf-shirt-neck { height: 6%; }
 .pf-shirt-print { container-type: inline-size; }

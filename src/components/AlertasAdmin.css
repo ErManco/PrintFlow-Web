@@ -1,0 +1,68 @@
+.pf-admin-alertas { position: relative; }
+.pf-admin-alertas-trigger {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 40px;
+  padding: .4rem .7rem;
+  border: 1px solid #d8c8ed;
+  border-radius: .7rem;
+  background: #f7f0ff;
+  color: #42276c;
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.pf-admin-alertas-trigger:hover,
+.pf-admin-alertas-trigger[aria-expanded="true"] { background: #ebdffb; }
+.pf-admin-alertas-count {
+  min-width: 1.25rem;
+  padding: .17rem .3rem;
+  border-radius: 1rem;
+  background: #902659;
+  color: white;
+  text-align: center;
+  font-size: .72rem;
+}
+.pf-admin-alertas-panel {
+  position: absolute;
+  top: calc(100% + .45rem);
+  right: 0;
+  z-index: 120;
+  width: min(360px, calc(100vw - 2rem));
+  max-height: min(440px, 65vh);
+  overflow: auto;
+  padding: .85rem;
+  border: 1px solid #dfd2eb;
+  border-radius: .9rem;
+  background: #fff;
+  color: #2e2344;
+  box-shadow: 0 12px 40px #29134126;
+}
+.pf-admin-alertas-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .65rem; }
+.pf-admin-alertas-title h2 { font-size: 1rem; }
+.pf-admin-alertas-title button {
+  border: 0;
+  color: #5c3485;
+  background: transparent;
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pf-admin-alertas-title button:disabled { cursor: wait; opacity: .6; }
+.pf-admin-alertas-status { margin-block: .5rem; color: #675972; font-size: .8rem; }
+.pf-admin-alertas-panel ul { display: grid; gap: .35rem; list-style: none; }
+.pf-admin-alertas-panel a { display: grid; gap: .2rem; padding: .65rem; border-radius: .55rem; background: #f8f6fb; }
+.pf-admin-alertas-panel li[data-leida="false"] a { background: #f4eafb; }
+.pf-admin-alertas-panel a:hover { background: #eaddfa; }
+.pf-admin-alertas-panel a strong { font-size: .86rem; }
+.pf-admin-alertas-panel time { color: #625371; font-size: .75rem; }
+.pf-alerta-nueva { display: inline-block; margin-left: .45rem; color: #852356; font-size: .72rem; }
+@media (max-width: 768px) {
+  .pf-admin-alertas { position: static; }
+  .pf-site-header:has(.pf-admin-alertas) { position: relative; }
+  .pf-admin-alertas-panel { right: 1rem; }
+}

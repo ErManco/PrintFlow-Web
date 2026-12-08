@@ -7,9 +7,11 @@ const vertexSource = `
   attribute vec3 position, normal;
   attribute float material;
   attribute vec2 fabric;
+  attribute vec2 uvTela;
   uniform float angle, aspect, zoom;
   varying vec3 outward;
   varying vec2 cloth;
+  varying vec2 telaUV;
   varying float part;
   void main() {
     float c = cos(angle), s = sin(angle);
@@ -18,6 +20,7 @@ const vertexSource = `
     vec3 p = pitch * rotation * (position - vec3(0., .46, 0.));
     outward = pitch * rotation * normal;
     cloth = fabric;
+    telaUV = uvTela;
     part = material;
     float w = 1. - p.z * .15;
     gl_Position = vec4(p.x * .88 * zoom / aspect, p.y * .88 * zoom, -p.z * .5, w);
@@ -27,8 +30,11 @@ const fragmentSource = `
   precision mediump float;
   uniform vec3 shirt;
   uniform sampler2D printMap;
+  uniform sampler2D mapaTela;
+  uniform bool telaGLB;
   varying vec3 outward;
   varying vec2 cloth;
+  varying vec2 telaUV;
   varying float part;
   void main() {
     vec3 normal = normalize(outward);
@@ -38,11 +44,26 @@ const fragmentSource = `
     float softKey = clamp((key + .30) / 1.30, 0., 1.);
     vec3 color = shirt;
     if (part < 1.5 || part > 3.5) {
-      float x = part < .5 ? fract(cloth.x + .5) : (part > 3.5 ? .5 : 0.) + .5 * cloth.x;
+      float mangaU = telaGLB ? fract(cloth.x) : cloth.x;
+      float x = part < .5 ? fract(cloth.x + .5) : (part > 3.5 ? .5 : 0.) + .5 * mangaU;
       float y = part < .5 ? cloth.y * .6 : .6 + cloth.y * .4;
+      // Media texela de margen evita que el filtro mezcle paneles contiguos.
+      vec2 minimo = vec2(part > 3.5 ? .5 : 0., part < .5 ? 0. : .6);
+      vec2 maximo = vec2(part > .5 && part < 1.5 ? .5 : 1., part < .5 ? .6 : 1.);
+      vec2 margen = vec2(.5 / 2048., .5 / 1280.);
+      x = clamp(x, minimo.x + margen.x, maximo.x - margen.x);
+      y = clamp(y, minimo.y + margen.y, maximo.y - margen.y);
       vec2 uv = vec2(x, y);
       vec4 printColor = texture2D(printMap, uv);
-      color = mix(color, printColor.rgb, printColor.a);
+      if (!telaGLB || gl_FrontFacing) color = mix(color, printColor.rgb, printColor.a);
+    }
+    if (telaGLB) {
+      vec3 texel = texture2D(mapaTela, telaUV).rgb;
+      float tela = dot(texel, vec3(.2126, .7152, .0722));
+      float luz = .44 + softKey * .49 + bounce * .095 + rim * .10;
+      color *= mix(.59, 1.08, tela) * (gl_FrontFacing ? 1. : .65);
+      gl_FragColor = vec4(color * luz, 1.);
+      return;
     }
     float seam = 0.;
     if (part < .5) {
@@ -163,21 +184,40 @@ function paintDesign(canvas, elementos, images) {
   });
 }
 
-function crearRenderizador(canvas, corte) {
+function crearRenderizador(canvas, corte, modelo) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
   if (!gl) return null;
   const program = programFor(gl);
   if (!program) return null;
   gl.useProgram(program);
-  const mesh = playeraMesh(corte);
+  const mesh = modelo?.vertices || playeraMesh(corte);
+  const componentes = modelo ? 11 : 9;
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
   for (const [name, size, offset] of [["position", 3, 0], ["normal", 3, 12], ["material", 1, 24], ["fabric", 2, 28]]) {
     const index = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(index);
-    gl.vertexAttribPointer(index, size, gl.FLOAT, false, 36, offset);
+    gl.vertexAttribPointer(index, size, gl.FLOAT, false, componentes * 4, offset);
   }
+  const uvTela = gl.getAttribLocation(program, "uvTela");
+  const texturaTela = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, texturaTela);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (modelo) {
+    gl.enableVertexAttribArray(uvTela);
+    gl.vertexAttribPointer(uvTela, 2, gl.FLOAT, false, componentes * 4, 36);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, modelo.tela);
+  } else {
+    gl.disableVertexAttribArray(uvTela);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255]));
+  }
+  gl.uniform1i(gl.getUniformLocation(program, "mapaTela"), 1);
+  gl.uniform1i(gl.getUniformLocation(program, "telaGLB"), modelo ? 1 : 0);
+  gl.activeTexture(gl.TEXTURE0);
 
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -221,17 +261,18 @@ function crearRenderizador(canvas, corte) {
       gl.uniform1f(zoomUniform, zoom);
       gl.uniform3fv(shirtUniform, rgb);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 9);
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.length / componentes);
     },
     dispose() {
       gl.deleteTexture(texture);
+      gl.deleteTexture(texturaTela);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     },
   };
 }
 
-export default function Playera3D({ color, elementos, angulo, zoom, corte, onUnavailable }) {
+export default function Playera3D({ color, elementos, angulo, zoom, corte, modelo, onUnavailable }) {
   const ref = useRef(null);
   const renderer = useRef(null);
   const current = useRef({ angulo, color, zoom });
@@ -239,7 +280,7 @@ export default function Playera3D({ color, elementos, angulo, zoom, corte, onUna
 
   useEffect(() => {
     const canvas = ref.current;
-    const render = crearRenderizador(canvas, corte);
+    const render = crearRenderizador(canvas, corte, modelo);
     if (!render) {
       onUnavailable(true);
       return;
@@ -255,7 +296,7 @@ export default function Playera3D({ color, elementos, angulo, zoom, corte, onUna
       render.dispose();
       renderer.current = null;
     };
-  }, [onUnavailable, corte]);
+  }, [onUnavailable, corte, modelo]);
 
   useEffect(() => {
     const render = renderer.current;
@@ -280,7 +321,7 @@ export default function Playera3D({ color, elementos, angulo, zoom, corte, onUna
     pendientes.forEach(image => image.addEventListener("load", update));
     update();
     return () => pendientes.forEach(image => image.removeEventListener("load", update));
-  }, [elementos, corte]);
+  }, [elementos, corte, modelo]);
 
   useEffect(() => {
     current.current = { angulo, color, zoom };

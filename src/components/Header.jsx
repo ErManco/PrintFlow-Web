@@ -2,6 +2,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
+import AlertasAdmin from "./AlertasAdmin";
 import logoIcono from "../assets/LogoPrintFlow3.png";
 import logoTexto from "../assets/LogoPrintFlow2.png";
 
@@ -58,6 +59,7 @@ function Header() {
       </div>
 
       <div className="header-right">
+        {user?.role === "admin" && <AlertasAdmin key={user.id} />}
         {user?.role !== "admin" && (
           <Link to="/carrito" onClick={handleCarrito} className="cart-icon-link" title="Ver carrito">
             🛒

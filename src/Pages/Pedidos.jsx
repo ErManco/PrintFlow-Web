@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { usePedidos } from "../context/PedidosContext";
 import PedidoDetalleAdmin from "../components/PedidoDetalleAdmin";
 
 function Pedidos() {
   const { pedidos, cargandoPedidos, actualizarEstadoPedido } = usePedidos();
-  const [pedidoSeleccionado, setPedidoSeleccionado] = useState(null);
+  const [parametros, setParametros] = useSearchParams();
+  const pedidoId = parametros.get("pedido");
+  const pedidoSeleccionado = pedidos.find(pedido => String(pedido.id) === pedidoId);
   const [filtro, setFiltro] = useState("todos");
   const filtros = [
     ["todos", "Todos", pedidos],
@@ -15,7 +18,6 @@ function Pedidos() {
 
   const handleUpdateStatus = (idPedido, nuevoEstado) => {
     actualizarEstadoPedido(idPedido, nuevoEstado);
-    setPedidoSeleccionado((prev) => ({ ...prev, estado: nuevoEstado }));
   };
 
   return (
@@ -24,6 +26,7 @@ function Pedidos() {
         <h1>Gestión de pedidos</h1>
         <p>Revisa los pedidos y asigna precios a los diseños personalizados.</p>
       </div>
+      {pedidoId && !cargandoPedidos && !pedidoSeleccionado && <p role="status">La solicitud enlazada ya no está disponible.</p>}
 
       {!cargandoPedidos && pedidos.length > 0 && (
         <div className="pf-order-filters" role="group" aria-label="Filtrar pedidos">
@@ -82,7 +85,7 @@ function Pedidos() {
                     <td>
                       <button 
                         className="btn-ver-detalle" 
-                        onClick={() => setPedidoSeleccionado(pedido)}
+                        onClick={() => setParametros({ pedido: pedido.id }, { replace: true })}
                         style={{ 
                           background: esRevision ? "#f59e0b" : "", 
                           color: esRevision ? "white" : "",
@@ -115,7 +118,7 @@ function Pedidos() {
         <PedidoDetalleAdmin 
           pedido={pedidoSeleccionado} 
           onClose={() => {
-            setPedidoSeleccionado(null);
+            setParametros({}, { replace: true });
           }}
           onUpdateStatus={handleUpdateStatus}
         />

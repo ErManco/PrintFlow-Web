@@ -1,50 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
+import { useInsertRealtime } from "../lib/useInsertRealtime";
 import "./Soporte.css";
 
 const tabla = "soporte_mensajes";
 const campos = "id, emisor_id, mensaje, created_at";
 const pagina = 40;
-
-function useSoporteRealtime(cargar, clienteId) {
-  const id = useId();
-
-  useEffect(() => {
-    let activo = true;
-    let version = 0;
-    const abortar = new AbortController();
-
-    async function refrescar() {
-      const actual = ++version;
-      const resultado = await cargar(abortar.signal);
-      if (activo && actual === version) resultado();
-    }
-
-    const config = { event: "INSERT", schema: "public", table: tabla };
-    if (clienteId) config.filter = `cliente_id=eq.${clienteId}`;
-    const canal = supabase.channel(`soporte-${id}-${clienteId || "bandeja"}`)
-      .on("postgres_changes", config, refrescar)
-      .subscribe(estado => {
-        if (activo && estado === "SUBSCRIBED") refrescar();
-      });
-
-    refrescar();
-    const intervalo = window.setInterval(() => {
-      if (!document.hidden) refrescar();
-    }, 20000);
-    window.addEventListener("focus", refrescar);
-
-    return () => {
-      activo = false;
-      abortar.abort();
-      window.clearInterval(intervalo);
-      window.removeEventListener("focus", refrescar);
-      supabase.removeChannel(canal);
-    };
-  }, [cargar, clienteId, id]);
-}
 
 function combinar(anteriores, nuevos) {
   const porId = new Map([...anteriores, ...nuevos].map(mensaje => [mensaje.id, mensaje]));
@@ -88,7 +51,7 @@ export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false }) {
       }
     };
   }, [consultar, intento]);
-  useSoporteRealtime(cargar, clienteId);
+  useInsertRealtime(tabla, cargar, `cliente_id=eq.${clienteId}`);
 
   useEffect(() => {
     const area = lista.current;
@@ -185,7 +148,8 @@ export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false }) {
 
 export function BandejaSoporte({ usuarioId }) {
   const [conversaciones, setConversaciones] = useState([]);
-  const [seleccion, setSeleccion] = useState(null);
+  const [parametros, setParametros] = useSearchParams();
+  const seleccion = parametros.get("cliente");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(false);
   const cargar = useCallback(async signal => {
@@ -196,7 +160,7 @@ export function BandejaSoporte({ usuarioId }) {
       if (!resultado.error) setConversaciones(resultado.data);
     };
   }, []);
-  useSoporteRealtime(cargar);
+  useInsertRealtime(tabla, cargar);
 
   const abierta = conversaciones.find(conversacion => conversacion.cliente_id === seleccion);
 
@@ -208,7 +172,7 @@ export function BandejaSoporte({ usuarioId }) {
         {!cargando && !error && !conversaciones.length && <p>Los mensajes de los clientes aparecerán aquí.</p>}
         {conversaciones.map(conversacion => (
           <button key={conversacion.cliente_id} type="button" aria-pressed={seleccion === conversacion.cliente_id}
-            onClick={() => setSeleccion(conversacion.cliente_id)}>
+            onClick={() => setParametros({ cliente: conversacion.cliente_id }, { replace: true })}>
             <strong>{conversacion.nombre}</strong>
             {conversacion.por_responder && <small>Por responder</small>}
             <span>{conversacion.mensaje}</span>

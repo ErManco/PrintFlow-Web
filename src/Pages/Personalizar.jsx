@@ -54,7 +54,7 @@ export default function Personalizar() {
   const [borrador] = useState(leerBorrador);
   const [colorPlayera, setColorPlayera] = useState(borrador.colorPlayera || "#ffffff");
   const [elementos, setElementos] = useState(() => (borrador.elementos || []).map(capaContinua));
-  const [corte, setCorte] = useState(borrador.corte || "manga-corta");
+  const [corte, setCorte] = useState(borrador.corte || "oversize");
   const [zona, setZona] = useState("cuerpo");
   const [talla, setTalla] = useState(borrador.talla || "M");
   const [cantidad, setCantidad] = useState(borrador.cantidad || 1);
