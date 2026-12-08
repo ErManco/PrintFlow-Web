@@ -4,6 +4,7 @@ import { useAuth } from "./context/AuthContext";
 
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import AdminLayout from "./components/AdminLayout";
 
 import Inicio from "./Pages/Inicio";
 import Catalogo from "./Pages/Catalogo";
@@ -58,13 +59,14 @@ function App() {
         <Route path="/personalizar" element={<Personalizar />} />
 
         {/* Administrador */}
-        <Route path="/clientes" element={<RutaAdmin><Clientes /></RutaAdmin>} />
-        <Route path="/pedidos" element={<RutaAdmin><Pedidos /></RutaAdmin>} />
-        <Route path="/admin/productos" element={<RutaAdmin><AdminProductos /></RutaAdmin>} />
-        <Route path="/admin/mensajes" element={<RutaAdmin><AdminMensajes /></RutaAdmin>} />
-        <Route path="/admin/inventario" element={<RutaAdmin><AdminInventario /></RutaAdmin>} /> {/* <-- NUEVA RUTA */}
-
-        <Route path="/admin/soporte" element={<RutaAdmin><Suspense fallback={<p role="status">Cargando soporte...</p>}><AdminSoporte /></Suspense></RutaAdmin>} />
+        <Route element={<RutaAdmin><AdminLayout /></RutaAdmin>}>
+          <Route path="/clientes" element={<Clientes />} />
+          <Route path="/pedidos" element={<Pedidos />} />
+          <Route path="/admin/productos" element={<AdminProductos />} />
+          <Route path="/admin/mensajes" element={<AdminMensajes />} />
+          <Route path="/admin/inventario" element={<AdminInventario />} />
+          <Route path="/admin/soporte" element={<Suspense fallback={<main role="status">Cargando soporte…</main>}><AdminSoporte /></Suspense>} />
+        </Route>
 
         {/* 404 */}
         <Route path="*" element={

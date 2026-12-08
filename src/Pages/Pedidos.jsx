@@ -5,6 +5,13 @@ import PedidoDetalleAdmin from "../components/PedidoDetalleAdmin";
 function Pedidos() {
   const { pedidos, cargandoPedidos, actualizarEstadoPedido } = usePedidos();
   const [pedidoSeleccionado, setPedidoSeleccionado] = useState(null);
+  const [filtro, setFiltro] = useState("todos");
+  const filtros = [
+    ["todos", "Todos", pedidos],
+    ["revision", "Por cotizar", pedidos.filter(pedido => pedido.pago_estado === "revision_cotizacion")],
+    ["enviadas", "Cotización enviada", pedidos.filter(pedido => pedido.pago_estado === "cotizacion_enviada")],
+  ];
+  const visibles = filtros.find(([id]) => id === filtro)[2];
 
   const handleUpdateStatus = (idPedido, nuevoEstado) => {
     actualizarEstadoPedido(idPedido, nuevoEstado);
@@ -14,15 +21,24 @@ function Pedidos() {
   return (
     <main>
       <div className="catalog-header">
-        <span className="badge-collection">ADMINISTRACIÓN</span>
-        <h1>Gestión de Pedidos</h1>
+        <h1>Gestión de pedidos</h1>
         <p>Revisa los pedidos y asigna precios a los diseños personalizados.</p>
       </div>
 
+      {!cargandoPedidos && pedidos.length > 0 && (
+        <div className="pf-order-filters" role="group" aria-label="Filtrar pedidos">
+          {filtros.map(([id, etiqueta, resultados]) => (
+            <button key={id} type="button" aria-pressed={filtro === id} onClick={() => setFiltro(id)}>
+              {etiqueta} <strong>{resultados.length}</strong>
+            </button>
+          ))}
+        </div>
+      )}
+
       {cargandoPedidos ? (
-        <p>Cargando pedidos...</p>
-      ) : pedidos.length > 0 ? (
-        <div className="table-container">
+        <p role="status">Cargando pedidos…</p>
+      ) : visibles.length > 0 ? (
+        <div className="table-container" role="region" aria-label="Resultados de pedidos" tabIndex={0}>
           <table className="admin-table">
             <thead>
               <tr>
@@ -35,7 +51,7 @@ function Pedidos() {
               </tr>
             </thead>
             <tbody>
-              {pedidos.map((pedido) => {
+              {visibles.map((pedido) => {
                 // Evaluamos los diferentes estados del flujo de cotización
                 const esRevision = pedido.pago_estado === "revision_cotizacion";
                 const esCotizacionEnviada = pedido.pago_estado === "cotizacion_enviada";
@@ -91,7 +107,7 @@ function Pedidos() {
         </div>
       ) : (
         <div className="empty-state">
-          <h3 className="empty-title">No hay pedidos registrados</h3>
+          <h2 className="empty-title">{filtro === "todos" ? "No hay pedidos registrados" : "No hay pedidos con este filtro"}</h2>
         </div>
       )}
 

@@ -90,16 +90,16 @@ function AdminProductos() {
   let imagenMostrada = vistaPrevia?.tipo === 'general' && imagenGeneral ? imagenGeneral : (vistaPrevia?.tipo === 'color' && coloresData[vistaPrevia.hex] ? coloresData[vistaPrevia.hex] : null);
 
   return (
-    <main style={{ maxWidth: "1200px", margin: "2rem auto", padding: "0 1rem", minHeight: "80vh" }}>
+    <main>
       <div className="catalog-header">
-        <span className="badge-collection">ADMIN</span>
-        <h1>Agregar Nueva Plantilla</h1>
+        <h1>Nueva plantilla</h1>
+        <p>Publica un diseño con sus fotos, colores y existencias por talla.</p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
+      <div className="pf-admin-product-grid">
         <form onSubmit={handleSubmit} style={{ background: "white", padding: "2rem", borderRadius: "16px", boxShadow: "0 4px 20px rgba(0,0,0,0.05)", border: "1px solid #e5e7eb", display: "flex", flexDirection: "column", gap: "1.2rem" }}>
           
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+          <div className="pf-admin-product-fields">
             <div className="campo" style={{ gridColumn: "1 / -1", margin: 0 }}>
               <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#374151" }}>Nombre del diseño</label>
               <input type="text" required value={formData.titulo} onChange={(e) => setFormData({ ...formData, titulo: e.target.value })} placeholder="Ej. Sol rojo" style={{ padding: "0.6rem", border: "1px solid #d1d5db", borderRadius: "6px", width: "100%", marginTop: "0.3rem" }} />

@@ -25,9 +25,8 @@ function AdminMensajes() {
   };
 
   return (
-    <main style={{ maxWidth: "1000px", margin: "2rem auto", padding: "0 1rem" }}>
+    <main>
       <div className="catalog-header">
-        <span className="badge-collection">ADMINISTRACIÓN</span>
         <h1>Bandeja de Entrada</h1>
         <p>Revisa los mensajes enviados desde el formulario de contacto.</p>
       </div>

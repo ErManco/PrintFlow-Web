@@ -72,17 +72,16 @@ function AdminInventario() {
     }
   };
 
-  if (cargando) return <main style={{ textAlign: "center", marginTop: "4rem" }}>Cargando inventario...</main>;
+  if (cargando) return <main role="status">Cargando inventario…</main>;
 
   return (
-    <main style={{ maxWidth: "1000px", margin: "2rem auto", padding: "0 1rem" }}>
+    <main>
       <div className="catalog-header">
-        <span className="badge-collection">ADMINISTRACIÓN</span>
         <h1>Inventario de Productos</h1>
         <p>Revisa y actualiza el stock, precio, descripción y categoría.</p>
       </div>
 
-      <div className="table-container">
+      <div className="table-container" role="region" aria-label="Inventario de productos" tabIndex={0}>
         <table className="admin-table">
           <thead>
             <tr>

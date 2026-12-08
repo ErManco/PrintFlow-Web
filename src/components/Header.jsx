@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
@@ -10,6 +10,8 @@ function Header() {
   const { carrito, vaciarCarrito } = useCarrito();
   const { mostrarNotificacion } = useNotificaciones();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const enPanel = pathname.startsWith("/admin/") || ["/pedidos", "/clientes"].includes(pathname);
 
   const totalItems = carrito.reduce((acc, item) => acc + item.cantidad, 0);
 
@@ -29,16 +31,16 @@ function Header() {
   };
 
   return (
-    <header>
+    <header className="pf-site-header">
       <div className="header-left">
         <Link to="/" className="logo">
-          <img src={logoIcono} alt="PrintFlow Icono" className="logo-img-icono" />
+          <img src={logoIcono} alt="" className="logo-img-icono" />
           <img src={logoTexto} alt="PrintFlow" className="logo-img-texto" />
         </Link>
 
-        <nav>
+        <nav aria-label="Navegación principal">
           <ul>
-            <li><NavLink to="/">Inicio</NavLink></li>
+            <li><NavLink to="/" end>Inicio</NavLink></li>
             <li><NavLink to="/catalogo">Catálogo</NavLink></li>
             <li><NavLink to="/personalizar">Personalizar</NavLink></li>
 
@@ -47,14 +49,7 @@ function Header() {
             )}
 
             {user?.role === "admin" && (
-              <>
-                <li><NavLink to="/pedidos">Pedidos</NavLink></li>
-                <li><NavLink to="/clientes">Clientes</NavLink></li>
-                <li><NavLink to="/admin/productos">Agregar Playera</NavLink></li>
-                <li><NavLink to="/admin/inventario">Inventario</NavLink></li>
-                <li><NavLink to="/admin/mensajes">Mensajes</NavLink></li>
-                <li><NavLink to="/admin/soporte">Soporte</NavLink></li>
-              </>
+              <li><Link to="/pedidos" className={enPanel ? "active" : undefined}>Administración</Link></li>
             )}
 
             <li><NavLink to="/contacto">Contacto</NavLink></li>
@@ -78,7 +73,7 @@ function Header() {
         ) : (
           <>
             <Link to="/registro" className="header-link" style={{ marginRight: "1rem" }}>Registrarse</Link>
-            <Link to="/login"><button className="btn-primary">Iniciar sesión</button></Link>
+            <Link to="/login" className="btn-primary">Iniciar sesión</Link>
           </>
         )}
       </div>

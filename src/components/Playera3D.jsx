@@ -15,7 +15,7 @@ const vertexSource = `
     outward = rotation * normal;
     part = material;
     float w = 1. - p.z * .15;
-    gl_Position = vec4(p.x * .49 / aspect, (p.y + .015) * .49, -p.z * .5, w);
+    gl_Position = vec4(p.x * .46 / aspect, (p.y - .16) * .45, -p.z * .5, w);
   }
 `;
 const fragmentSource = `
@@ -28,7 +28,12 @@ const fragmentSource = `
     vec3 normal = normalize(outward);
     float key = max(0., dot(normal, normalize(vec3(-.55, .85, 1.))));
     float fill = max(0., dot(normal, normalize(vec3(.8, .35, -.8))));
-    vec3 color = part < .5 ? vec3(.975, .97, .985) : part > 2.5 ? vec3(.91, .91, .945) : shirt;
+    vec3 color = shirt;
+    if (part < .5) color = vec3(.98, .95, .93);
+    else if (part > 5.5) color = vec3(.98, .965, 1.);
+    else if (part > 4.5) color = vec3(.19, .16, .28);
+    else if (part > 3.5) color = vec3(.79, .76, .87);
+    else if (part > 2.5) color = vec3(.39, .43, .56);
     if (part > .5 && part < 1.5) {
       float x = surfacePoint.x / 2.8;
       float y = .12 + (1.18 - surfacePoint.y) * (.8 / 1.48);
@@ -227,5 +232,5 @@ export default function Playera3D({ color, elementos, angulo, onUnavailable }) {
     renderer.current?.draw(angulo, color);
   }, [angulo, color]);
 
-  return <canvas className="pf-avatar-canvas" ref={ref} role="img" aria-label="Maniquí blanco con pantalón y playera personalizada" />;
+  return <canvas className="pf-avatar-canvas" ref={ref} role="img" aria-label="Avatar 3D con pantalón y playera personalizada" />;
 }

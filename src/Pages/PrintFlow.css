@@ -112,26 +112,30 @@
   .pf-tools fieldset[data-sugerido="true"], .pf-workspace button.pf-view-toggle[data-sugerido="true"],
   .pf-workspace button.pf-print-marker { animation: none; }
 }
-/* Color de imprenta en las superficies de entrada */
+:root { --pf-paint: url("../assets/fondo-tinta-printflow.jpg"); }
+body:has(.pf-page):not(:has(.pf-admin-layout)) {
+  background: #fffaf5
+    linear-gradient(180deg, #fffaf4e8, #fffdf9f2 45%, #fffdf9e3),
+    var(--pf-paint) center top / cover fixed;
+}
+.pf-site-header { background: #fffdf9; }
+.pf-site-header .btn-primary { display: inline-flex; align-items: center; min-height: 40px; }
 .pf-ink-pattern {
-  background-image:
-    radial-gradient(circle at 93% 17%, #eb4692 0 4px, transparent 5px),
-    radial-gradient(circle at 87% 11%, #eb4692 0 2px, transparent 3px),
-    radial-gradient(circle at 65% 89%, #0089bb 0 3px, transparent 4px),
-    radial-gradient(circle at 61% 94%, #0089bb 0 2px, transparent 3px),
-    radial-gradient(ellipse 44% 52% at 110% 5%, #f891ba 98%, transparent 100%),
-    radial-gradient(ellipse 37% 55% at 104% 90%, #ffd65c 98%, transparent 100%),
-    radial-gradient(ellipse 44% 42% at 87% 110%, #69ddf5 98%, transparent 100%);
+  background-color: #fff6e9;
+  background-image: linear-gradient(90deg, #fff8efd9, #fff8ef75 54%, #fff8ef04 100%), var(--pf-paint);
+  background-position: center;
+  background-size: cover;
 }
-.pf-hero { background-color: #fff8ef; border: 1px solid #f4e4db; }
-.pf-hero-copy h1 em { color: #9f1769; }
-.pf-hero-copy .pf-kicker { color: #87416c; }
+.pf-hero { border: 1px solid #f1e1da; box-shadow: 0 20px 50px #5c335416; }
+.pf-hero-copy h1 em { color: #a31b63; }
+.pf-hero-copy .pf-kicker { color: #763059; }
 .pf-hero-art {
-  margin: 1rem;
-  border: 1px solid #fff9;
+  margin: clamp(.7rem, 2vw, 1.4rem);
+  border: 1px solid #fffaf0d9;
   border-radius: 1.3rem;
-  background: radial-gradient(ellipse at 50% 36%, #fff9, #fff1 72%), #ffffff45;
+  background: radial-gradient(ellipse at 50% 42%, #fffcf7fa 12%, #fff8efba 66%, #fff7ec7d);
 }
+.pf-hero-art .pf-shirt-preview { max-width: 395px; }
 .pf-hero-art figcaption { margin-top: .65rem; font-size: .85rem; font-weight: 650; color: #342145; }
 .pf-hero-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem .75rem; }
 .pf-guided-action { display: grid; justify-items: stretch; gap: .45rem; --cue: #922257; }
@@ -144,14 +148,24 @@
 .pf-home-steps li { background: #fff1fa; border-color: #f2d7e9; }
 .pf-home-steps li:nth-child(2) { background: #eafaff; border-color: #c9eaf3; }
 .pf-home-steps li:nth-child(3) { background: #fff6dd; border-color: #f3e5b8; }
-.pf-color-heading { padding: clamp(1rem, 3vw, 2rem); border-radius: 1.15rem; background-color: #fff7ee; }
+.pf-color-heading {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #f1e1da;
+  border-radius: 1.15rem;
+  background-image: linear-gradient(90deg, #fff9f2fa, #fff9f2ed 57%, #fff9f23d), var(--pf-paint);
+  background-position: center, right 26%;
+}
 .pf-catalog-filters { background: #eaf8fe; }
 .pf-workspace { background: radial-gradient(ellipse at 50% 45%, #fffcf7, #e9e4fa 75%, #d5edf8); }
 .pf-tools .pf-action-primary { border-color: #b29ee8; background: #f0eaff; color: #492d9b; }
 .pf-tools .pf-action-image { border-color: #9bd6e8; background: #eafaff; color: #174d62; }
 .pf-workspace button.pf-edit-preview { background: #effaff; color: #174d62; border-color: #9bd6e8; }
 @media (max-width: 750px) {
+  body:has(.pf-page):not(:has(.pf-admin-layout)) { background-attachment: scroll; }
+  .pf-hero { background-image: linear-gradient(180deg, #fff9f0ed 0 42%, #fff9f028 83%), var(--pf-paint); background-position: center, right bottom; }
   .pf-hero-art { margin-top: 0; }
+  .pf-hero-art .pf-shirt-preview { max-width: 300px; }
+  .pf-color-heading { background-image: linear-gradient(90deg, #fff9f2fa, #fff9f2d9), var(--pf-paint); }
 }
 @media (prefers-reduced-motion: reduce) {
   .pf-action-cue span { animation: none; }

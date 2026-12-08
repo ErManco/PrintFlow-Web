@@ -71,7 +71,7 @@ export default function Personalizar() {
   }, [colorPlayera, elementos, talla, cantidad, cara, enviado]);
 
   const guia = modo3D
-    ? "Arrastra el maniquí o usa el control de giro. Puedes cambiar el color aquí y volver a editar el estampado cuando quieras."
+    ? "Arrastra el avatar o usa el control de giro. Puedes cambiar el color aquí y volver a editar el estampado cuando quieras."
     : !tieneDiseno
       ? "Elige un color y pulsa Agregar diseño para escribir un texto o subir tu imagen."
       : activo
@@ -214,7 +214,7 @@ export default function Personalizar() {
       <div className="pf-page-heading pf-color-heading pf-ink-pattern">
         <Link className="pf-back" to="/catalogo">← Volver al catálogo</Link>
         <h1>Diseña tu playera</h1>
-        <p>Usa el editor para crear tu estampado, pruébalo en el maniquí y pide una cotización cuando esté listo.</p>
+        <p>Crea tu estampado, pruébalo en el avatar y pide una cotización cuando esté listo.</p>
       </div>
       <ol className="pf-editor-steps" aria-label="Pasos de personalización">
         {recorrido.map(([paso, nombre], indice) => (

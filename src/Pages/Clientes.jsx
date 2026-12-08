@@ -46,7 +46,6 @@ function Clientes() {
   return (
     <main>
       <div className="catalog-header">
-        <span className="badge-collection">ADMINISTRACIÓN</span>
         <h1>Directorio de clientes</h1>
         <p>Consulta la información de contacto y el historial de compras de tus clientes.</p>
       </div>
