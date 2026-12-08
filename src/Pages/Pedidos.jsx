@@ -81,6 +81,7 @@ function Pedidos() {
                       <span className={`status-badge status-${pedido.estado.toLowerCase().replace(" ", "-")}`}>
                         {pedido.estado}
                       </span>
+                      {esCotizacionEnviada && <div><small>Esperando respuesta del cliente</small></div>}
                     </td>
                     <td>
                       <button 
@@ -88,15 +89,13 @@ function Pedidos() {
                         onClick={() => setParametros({ pedido: pedido.id }, { replace: true })}
                         style={{ 
                           background: esRevision ? "#f59e0b" : "", 
-                          color: esRevision ? "white" : "",
-                          cursor: esCotizacionEnviada ? "default" : "pointer"
+                          color: esRevision ? "white" : ""
                         }}
-                        disabled={esCotizacionEnviada}
                       >
                         {esRevision 
                           ? "Asignar Precio" 
                           : esCotizacionEnviada 
-                            ? "Esperando Cliente" 
+                            ? "Ver / Chatear"
                             : estaCancelado 
                               ? "Ver (Cancelado)" 
                               : "Ver seguimiento"}

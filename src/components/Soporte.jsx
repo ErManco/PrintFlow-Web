@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { temasAyuda } from "../data/ayudaPrintFlow";
 import { supabase } from "../lib/supabase";
 import { useInsertRealtime } from "../lib/useInsertRealtime";
 import "./Soporte.css";
@@ -26,7 +27,7 @@ function combinar(anteriores, nuevos) {
   });
 }
 
-export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false }) {
+export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false, preguntaAyuda, visible = true }) {
   const [mensajes, setMensajes] = useState([]);
   const [texto, setTexto] = useState("");
   const [errorCarga, setErrorCarga] = useState(false);
@@ -63,6 +64,7 @@ export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false }) {
   useInsertRealtime(tabla, cargar, `cliente_id=eq.${clienteId}`);
 
   useEffect(() => {
+    if (!visible) return;
     const area = lista.current;
     if (posicionAnterior.current) {
       const { altoAnterior, topAnterior } = posicionAnterior.current;
@@ -71,7 +73,7 @@ export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false }) {
     } else if (saltarAlFinal.current) {
       area.scrollTop = area.scrollHeight;
     }
-  }, [mensajes]);
+  }, [mensajes, visible]);
 
   async function verAnteriores() {
     if (cargandoAnteriores || !mensajes.length) return;
@@ -149,6 +151,11 @@ export function ConversacionSoporte({ clienteId, usuarioId, esAdmin = false }) {
             placeholder={esAdmin ? "Escribe tu respuesta…" : "Escribe tu consulta…"} />
         </label>
         <button className="pf-button pf-primary" disabled={enviando || !texto.trim()}>{enviando ? "Enviando…" : "Enviar"}</button>
+        {preguntaAyuda && !texto.trim() && (
+          <button className="pf-support-add-topic" type="button" onClick={() => setTexto(`Necesito ayuda con esta pregunta: ${preguntaAyuda}`)}>
+            Añadir la pregunta al mensaje
+          </button>
+        )}
         {errorEnvio && <p role="alert">{errorEnvio} Tu texto sigue aquí para que puedas reintentar.</p>}
       </form>
     </div>
@@ -203,14 +210,18 @@ export function BandejaSoporte({ usuarioId }) {
 export default function BurbujaSoporte() {
   const { user, cargando } = useAuth();
   const [abierto, setAbierto] = useState(false);
+  const [tema, setTema] = useState(null);
+  const [pregunta, setPregunta] = useState(null);
+  const [enVivo, setEnVivo] = useState(false);
+  const [chatVisitado, setChatVisitado] = useState(false);
   const { pathname } = useLocation();
   const boton = useRef(null);
-  const cerrarBoton = useRef(null);
+  const tituloVista = useRef(null);
   const panel = useId();
 
   useEffect(() => {
-    if (abierto) cerrarBoton.current?.focus();
-  }, [abierto]);
+    if (abierto) tituloVista.current?.focus();
+  }, [abierto, enVivo, tema, pregunta]);
 
   function cerrar() {
     setAbierto(false);
@@ -221,20 +232,62 @@ export default function BurbujaSoporte() {
 
   return (
     <aside className="pf-support-widget" aria-label="Ayuda de PrintFlow">
-      {abierto && (
-        <section className="pf-support-panel" id={panel} aria-label="Chat de soporte" onKeyDown={event => {
+      {(abierto || chatVisitado) && (
+        <section className="pf-support-panel" id={panel} hidden={!abierto} aria-label="Ayuda de PrintFlow" onKeyDown={event => {
           if (event.key === "Escape") cerrar();
         }}>
           <div className="pf-support-heading">
-            <h2>Soporte PrintFlow</h2>
-            <button ref={cerrarBoton} type="button" aria-label="Cerrar chat" onClick={cerrar}>×</button>
+            <h2>{enVivo ? "Soporte en vivo" : "Asistente de ayuda"}</h2>
+            <button type="button" aria-label="Cerrar ayuda" onClick={cerrar}>×</button>
           </div>
-          {cargando ? <p className="pf-support-intro" role="status">Comprobando tu sesión…</p> : user ? (
-            <ConversacionSoporte key={user.id} clienteId={user.id} usuarioId={user.id} />
-          ) : (
-            <div className="pf-support-intro">
-              <p>Inicia sesión para escribir al equipo y consultar su respuesta.</p>
-              <Link className="pf-button pf-primary" to="/login" state={{ volverAlEditor: pathname === "/personalizar" }}>Iniciar sesión</Link>
+          <h3 ref={tituloVista} className="pf-support-view-title" tabIndex={-1}>
+            {enVivo ? "Habla con el equipo de PrintFlow" : pregunta?.titulo || tema?.titulo || "¿En qué podemos ayudarte?"}
+          </h3>
+          {!enVivo && (
+            <div className="pf-support-guide">
+              {tema && <button className="pf-support-back" type="button" onClick={() => {
+                if (pregunta) setPregunta(null);
+                else setTema(null);
+              }}>{pregunta ? "Volver a las preguntas" : "Volver a los temas"}</button>}
+              {pregunta ? (
+                <>
+                  <ol>{pregunta.pasos.map(paso => <li key={paso}>{paso}</li>)}</ol>
+                  <Link className="pf-button" to={pregunta.enlace[0]} onClick={cerrar}>{pregunta.enlace[1]}</Link>
+                </>
+              ) : (
+                <div className="pf-support-options">
+                  {(tema?.preguntas || temasAyuda).map(opcion => (
+                    <button key={opcion.titulo} className="pf-button" type="button"
+                      onClick={() => tema ? setPregunta(opcion) : setTema(opcion)}>
+                      {opcion.titulo}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="pf-support-escalate">
+                {pregunta && <p>¿Tu duda sigue sin resolverse?</p>}
+                <button className="pf-button pf-primary" type="button" onClick={() => {
+                  setChatVisitado(true);
+                  setEnVivo(true);
+                }}>Hablar con soporte en vivo</button>
+              </div>
+            </div>
+          )}
+          {chatVisitado && (
+            <div hidden={!enVivo}>
+              <button className="pf-support-back pf-support-back-guide" type="button"
+                onClick={() => setEnVivo(false)}>Volver a la guía</button>
+              {cargando ? <p className="pf-support-intro" role="status">Comprobando tu sesión…</p> : user ? (
+                <ConversacionSoporte key={user.id} clienteId={user.id} usuarioId={user.id}
+                  preguntaAyuda={pregunta?.titulo} visible={abierto && enVivo} />
+              ) : (
+                <div className="pf-support-intro">
+                  <p>Inicia sesión para escribir al equipo y consultar su respuesta.</p>
+                  <Link className="pf-button pf-primary" to="/login" onClick={cerrar}
+                    state={{ volverAlEditor: pathname === "/personalizar" }}>Iniciar sesión</Link>
+                  <Link className="pf-button" to="/contacto" onClick={cerrar}>Ir a Contacto</Link>
+                </div>
+              )}
             </div>
           )}
         </section>

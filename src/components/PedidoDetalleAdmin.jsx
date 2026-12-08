@@ -53,8 +53,8 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
       if (errItems) throw errItems;
       
       mostrarNotificacion(`Cotización de $${precioNum.toFixed(2)} enviada al cliente.`, "exito");
-      recargarPedidos(); 
-      onClose(); 
+      setPrecioCotizacion("");
+      await recargarPedidos();
     } catch (error) {
       mostrarNotificacion("Error al guardar el precio: " + error.message, "error");
     } finally {

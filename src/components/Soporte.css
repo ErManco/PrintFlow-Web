@@ -28,7 +28,7 @@
 .pf-support-icon { position: relative; width: 17px; height: 13px; border: 2px solid currentColor; border-radius: 5px; }
 .pf-support-icon::after { content: ""; position: absolute; bottom: -4px; left: 2px; width: 4px; height: 4px; border-left: 2px solid currentColor; transform: skewY(-35deg); }
 .pf-support-panel, .pf-support-inbox { border: 1px solid var(--pf-border); border-radius: 1rem; background: #fff; overflow: hidden; }
-.pf-support-panel { width: min(365px, calc(100vw - 2rem)); box-shadow: 0 12px 36px #22203945; animation: pf-support-in .2s ease-out; }
+.pf-support-panel { width: min(365px, calc(100vw - 2rem)); max-height: calc(100dvh - 5.5rem); overflow-y: auto; box-shadow: 0 12px 36px #22203945; animation: pf-support-in .2s ease-out; }
 @keyframes pf-support-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 .pf-support-heading { display: flex; justify-content: space-between; align-items: center; min-height: 55px; padding: .5rem .9rem; background: #f1edff; }
 .pf-support-heading h2 { font-size: 1.05rem; }
@@ -36,6 +36,18 @@
 .pf-support-widget :focus-visible { outline: 2px solid #6450d4; outline-offset: 2px; }
 .pf-support-intro { padding: 1rem; }
 .pf-support-intro .pf-button { margin-top: .75rem; }
+.pf-support-intro .pf-button + .pf-button { margin-left: .5rem; }
+.pf-support-view-title { margin: .85rem .9rem .5rem; font-size: 1rem; }
+.pf-support-guide { padding: 0 .9rem .9rem; font-size: .9rem; }
+.pf-support-options { display: grid; gap: .4rem; }
+.pf-support-options button { justify-content: flex-start; text-align: left; }
+.pf-support-guide ol { margin: .65rem 0; padding-left: 1.25rem; line-height: 1.45; }
+.pf-support-guide li + li { margin-top: .4rem; }
+.pf-support-escalate { margin-top: .8rem; padding-top: .65rem; border-top: 1px solid var(--pf-border); }
+.pf-support-escalate p { margin-bottom: .4rem; }
+.pf-support-back, .pf-support-add-topic { padding: .2rem 0; border: 0; background: transparent; color: #4835bf; font: inherit; text-decoration: underline; cursor: pointer; }
+.pf-support-back-guide { margin: 0 .9rem .5rem; font-size: .9rem; }
+.pf-support-add-topic { grid-column: 1 / -1; justify-self: start; font-size: .82rem; }
 .pf-support-log { display: flex; flex-direction: column; gap: .65rem; height: clamp(130px, 42dvh, 350px); overflow-y: auto; padding: .85rem; background: #fbfaff; }
 .pf-support-log > p, .pf-support-intro p, .pf-support-contacts > p, .pf-support-detail > p { color: #55556d; line-height: 1.5; font-size: .9rem; }
 .pf-support-log .pf-support-older { align-self: center; border: 0; background: transparent; color: #4835bf; text-decoration: underline; cursor: pointer; padding: .25rem; }
