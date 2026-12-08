@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import MapaCliente from "../components/MapaCliente";
+import ResumenCompra from "../components/ResumenCompra";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { usePedidos } from "../context/PedidosContext";
@@ -66,7 +67,7 @@ export default function Pago() {
         { nombre: "Consulta el estado", detalle: "Al regresar, abre Mis pedidos para revisar la confirmación." },
       ]} />
       <div style={{ background: "white", padding: "2rem", borderRadius: "16px", border: "1px solid #e5e7eb" }}>
-        <p style={{ fontSize: "1.2rem", marginBottom: "1.5rem", textAlign: "center" }}>Total a pagar: <strong>${total.toFixed(2)} MXN</strong></p>
+        <ResumenCompra items={carrito} total={total} />
         <p style={{ marginBottom: "1rem", fontWeight: "bold" }}>Selecciona tu método de pago:</p>
         <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginBottom: "2rem" }}>
           <label style={{ display: "flex", alignItems: "center", gap: "1rem", padding: "1rem", border: metodo === "stripe" ? "2px solid #4f46e5" : "1px solid #e5e7eb", borderRadius: "8px", cursor: "pointer", background: metodo === "stripe" ? "#f5f3ff" : "white" }}><input type="radio" name="pago" value="stripe" checked={metodo === "stripe"} onChange={() => setMetodo("stripe")} /><span style={{ fontWeight: "bold" }}>💳 Tarjeta de Crédito / Débito (Stripe)</span></label>

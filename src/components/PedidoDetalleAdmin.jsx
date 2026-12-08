@@ -5,6 +5,8 @@ import ChatPedido from "./ChatPedido";
 import { usePedidos } from "../context/PedidosContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
 import DesgloseCotizacion from "./DesgloseCotizacion";
+import { EnlaceDestino } from "./DestinoEnvio";
+import ArchivosFactura from "./ArchivosFactura";
 
 const PASOS = [
   { id: "Pendiente", label: "Pedido recibido", icon: "📦" },
@@ -103,6 +105,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
           <h2 style={{ textDecoration: estaCancelado ? "line-through" : "none", color: estaCancelado ? "#ef4444" : "#111827" }}>Pedido #{pedido.id}</h2>
           <p>Cliente: <strong>{pedido.cliente}</strong> | Total: <strong>{pedido.total}</strong></p>
           <DesgloseCotizacion pedido={pedido} />
+          <EnlaceDestino url={config?.ubicacionEnvio} />
         </div>
 
         {estaCancelado && (
@@ -166,6 +169,8 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
             )}
           </div>
         </div>
+
+        {pedido.pago_estado === "pagado" && !estaCancelado && <ArchivosFactura pedidoId={pedido.id} administrar />}
 
         <ChatPedido key={pedido.id} pedidoId={pedido.id} bloqueado={estaCancelado}
           admitePropuestas={esCotizacion && Boolean(itemPersonalizado)} disenoVigente={config?.propuestaDisenoPath} />

@@ -1,0 +1,73 @@
+import { useRef, useState } from "react";
+
+const mapas = "https://www.google.com/maps";
+
+export function enlaceValido(valor) {
+  try {
+    const url = new URL(valor);
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    const rutas = { "maps.app.goo.gl": /^\/[\w-]+\/?$/, "goo.gl": /^\/maps\//,
+      "www.google.com": /^\/maps(?:\/|$)/, "maps.google.com": /^\/maps(?:\/|$)|^\/$/ };
+    return rutas[url.hostname]?.test(url.pathname) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function EnlaceDestino({ url }) {
+  const enlace = enlaceValido(url);
+  return enlace && <a href={enlace} target="_blank" rel="noreferrer">Ver destino en Google Maps ↗</a>;
+}
+
+export default function DestinoEnvio({ codigoPostal, cambiarPostal, ubicacion, cambiarUbicacion }) {
+  const [buscando, setBuscando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const enlaceRef = useRef(null);
+
+  function usarUbicacion() {
+    if (!navigator.geolocation) {
+      setAviso("La ubicación del dispositivo no está disponible. Puedes compartir un punto de Google Maps.");
+      return;
+    }
+    setBuscando(true);
+    setAviso("");
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      const query = `${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`;
+      enlaceRef.current?.setCustomValidity("");
+      cambiarUbicacion(`${mapas}/search/?api=1&query=${encodeURIComponent(query)}`);
+      setAviso("Ubicación añadida. Revisa el punto y confirma su código postal.");
+      setBuscando(false);
+    }, () => {
+      setAviso("No se pudo obtener tu ubicación. Revisa el permiso o comparte un punto de Google Maps.");
+      setBuscando(false);
+    }, { enableHighAccuracy: true, timeout: 10000 });
+  }
+
+  return (
+    <div className="pf-destino">
+      <strong>Destino del envío</strong>
+      <div className="pf-actions">
+        <button type="button" className="pf-button" disabled={buscando} onClick={usarUbicacion}>
+          {buscando ? "Buscando ubicación…" : "Usar mi ubicación"}
+        </button>
+        <a className="pf-button" href={mapas} target="_blank" rel="noreferrer">Elegir en Google Maps ↗</a>
+      </div>
+      <label className="pf-field">Enlace del punto de entrega (opcional)
+        <input ref={enlaceRef} type="url" maxLength={2048} value={ubicacion} onChange={event => {
+          const valor = event.target.value.trim();
+          event.target.setCustomValidity(valor && !enlaceValido(valor) ? "Pega un enlace de Google Maps obtenido con Compartir." : "");
+          cambiarUbicacion(valor);
+          setAviso("");
+        }} placeholder="https://maps.app.goo.gl/…" />
+        <small>Selecciona un punto en Google Maps, pulsa Compartir y pega el enlace aquí.</small>
+      </label>
+      <EnlaceDestino url={ubicacion} />
+      {aviso && <p role="status">{aviso}</p>}
+      <label className="pf-field">Código postal de envío (México)
+        <input type="text" inputMode="numeric" autoComplete="shipping postal-code" pattern="[0-9]{5}" maxLength={5}
+          value={codigoPostal} onChange={event => cambiarPostal(event.target.value)} required />
+        <small>El equipo usará el código postal para cotizar el envío.</small>
+      </label>
+    </div>
+  );
+}

@@ -20,7 +20,19 @@
   background: #fff; color: var(--pf-ink); font: inherit; font-weight: 650; cursor: pointer;
 }
 .pf-button:hover { border-color: var(--pf-accent); }
-.pf-button.pf-primary { background: var(--pf-accent); border-color: var(--pf-accent); color: #fff; }
+.pf-button.pf-primary { background: var(--pf-accent, #5341d6); border-color: var(--pf-accent, #5341d6); color: #fff; }
+.pf-destino { display: grid; gap: .5rem; margin-top: .9rem; padding: .75rem; border-radius: .7rem; background: #eef7f6; }
+.pf-destino .pf-button { text-decoration: none; }
+.pf-resumen-compra { margin-bottom: .75rem; }
+.pf-resumen-compra h2 { font-size: 1.1rem; margin-bottom: .4rem; }
+.pf-resumen-compra table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+.pf-resumen-compra th, .pf-resumen-compra td { padding: .45rem .3rem; border-bottom: 1px solid #dfdceb; text-align: left; overflow-wrap: anywhere; }
+.pf-resumen-compra :is(th, td):last-child { text-align: right; }
+.pf-resumen-compra small { display: block; color: #55556d; }
+.pf-print-frame { position: fixed; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+.pf-archivos-factura { display: grid; gap: .5rem; padding: .8rem; margin: .85rem 0; border: 1px solid #dfdceb; border-radius: .7rem; }
+.pf-archivos-factura h3, .pf-archivos-factura p { margin: 0; }
+.pf-archivos-factura .pf-actions:empty { display: none; }
 .pf-button.pf-primary:hover { background: #4330ba; }
 .pf-button:disabled { opacity: .58; cursor: not-allowed; }
 .pf-hero { display: grid; }

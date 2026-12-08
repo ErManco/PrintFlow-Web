@@ -5,6 +5,7 @@ import { useNotificaciones } from "../context/NotificacionesContext";
 import { usePedidos } from "../context/PedidosContext";
 import { supabase } from "../lib/supabase";
 import Playera from "../components/Playera";
+import DestinoEnvio, { enlaceValido } from "../components/DestinoEnvio";
 import LienzoEstampado from "../components/LienzoEstampado";
 import { capaContinua, cortes } from "../components/superficies";
 import Estampa from "../components/Estampa";
@@ -61,6 +62,7 @@ export default function Personalizar() {
   const [talla, setTalla] = useState(borrador.talla || "M");
   const [cantidad, setCantidad] = useState(borrador.cantidad || 1);
   const [codigoPostal, setCodigoPostal] = useState(borrador.codigoPostal || "");
+  const [ubicacion, setUbicacion] = useState(borrador.ubicacion || "");
   const [idActivo, setIdActivo] = useState(null);
   const [angulo, setAngulo] = useState(0);
   const [vistaPlana, setVistaPlana] = useState(false);
@@ -88,7 +90,7 @@ export default function Personalizar() {
 
   useEffect(() => {
     if (enviado) return;
-    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte, codigoPostal };
+    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion };
     const temporizador = window.setTimeout(() => {
       try {
         sessionStorage.setItem(claveBorrador, JSON.stringify(borradorTemporal));
@@ -97,7 +99,7 @@ export default function Personalizar() {
       }
     }, 400);
     return () => window.clearTimeout(temporizador);
-  }, [colorPlayera, elementos, talla, cantidad, corte, codigoPostal, enviado]);
+  }, [colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, enviado]);
 
   useEffect(() => {
     if (!enfocarTexto.current || !textoRef.current) return;
@@ -232,10 +234,16 @@ export default function Personalizar() {
   async function solicitarCotizacion(event) {
     event.preventDefault();
     if (!tieneDiseno || cargando || leyendoImagen || solicitudActiva.current) return;
-    const configuracion = { colorPlayera, corte, elementos: capas.filter(conContenido), codigoPostalEnvio: codigoPostal };
+    const enlace = ubicacion ? enlaceValido(ubicacion) : null;
+    if (ubicacion && !enlace) {
+      mostrarNotificacion("Pega un enlace válido de Google Maps o deja vacío el enlace de entrega.", "advertencia");
+      return;
+    }
+    const configuracion = { colorPlayera, corte, elementos: capas.filter(conContenido),
+      codigoPostalEnvio: codigoPostal, ubicacionEnvio: enlace || undefined };
     if (!user) {
       try {
-        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte, codigoPostal }));
+        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion }));
         navigate("/login", { state: { volverAlEditor: true } });
       } catch {
         mostrarNotificacion("El borrador supera el espacio disponible. Reduce el tamaño de las imágenes antes de iniciar sesión.", "advertencia");
@@ -507,11 +515,8 @@ export default function Personalizar() {
                 <input type="number" min="1" step="1" required value={cantidad} onChange={event => setCantidad(event.target.value)} />
               </label>
             </div>
-            <label className="pf-field">Código postal de envío (México)
-              <input type="text" inputMode="numeric" autoComplete="shipping postal-code" pattern="[0-9]{5}" maxLength={5}
-                value={codigoPostal} onChange={event => setCodigoPostal(event.target.value)} required />
-              <small>El equipo usará este código postal para calcular el envío e incluirlo en tu cotización.</small>
-            </label>
+            <DestinoEnvio codigoPostal={codigoPostal} cambiarPostal={setCodigoPostal}
+              ubicacion={ubicacion} cambiarUbicacion={setUbicacion} />
             <button type="submit" className="pf-button pf-primary pf-submit" disabled={!tieneDiseno || enviando || cargando || leyendoImagen}>
               {enviando ? "Enviando diseño…" : user ? "Solicitar cotización" : "Iniciar sesión para cotizar"}
             </button>
