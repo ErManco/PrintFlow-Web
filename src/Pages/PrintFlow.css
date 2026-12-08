@@ -262,6 +262,23 @@ body::before {
   align-items: center;
 }
 .pf-hero-copy { padding: clamp(.5rem, 2.8vw, 2rem) 0; }
+.pf-home .pf-hero { row-gap: clamp(1rem, 2vw, 1.65rem); }
+.pf-home .pf-hero-copy { padding-block: .65rem; }
+.pf-home .pf-hero-copy h1 { font-size: clamp(2.85rem, 6.4vw, 5.5rem); }
+.pf-hero-logo { display: flex; align-items: center; gap: clamp(.4rem, 1vw, .8rem); width: fit-content; }
+.pf-hero-logo img { display: block; object-fit: contain; }
+.pf-hero-logo-icono { width: clamp(3rem, 5vw, 4.4rem); height: auto; }
+.pf-hero-logo-texto { width: clamp(8.5rem, 14vw, 12.5rem); height: auto; }
+.pf-home-scroll { grid-column: 1 / -1; display: grid; justify-items: center; justify-self: center; gap: .2rem; color: #642558; text-decoration: none; }
+.pf-home-scroll span {
+  padding: .45rem .9rem; border: 1px solid #c8a9d9; border-radius: 999px;
+  background: #f4e7fd; box-shadow: 2px 3px 0 #673e8f25; font-size: .92rem; font-weight: 750;
+}
+.pf-home-scroll:hover span { background: #ead5fa; }
+.pf-home-scroll svg { width: 76px; height: 54px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pf-home-scroll-line { stroke-dasharray: 4 5; }
+.pf-home-steps #como-funciona { scroll-margin-top: 7rem; }
+.pf-home .pf-home-steps { margin-top: .75rem; }
 .pf-hero-copy h1 em { position: relative; display: inline-block; color: #941c61; }
 .pf-hero-copy h1 em::after {
   content: "";
@@ -274,7 +291,6 @@ body::before {
   transform: rotate(-2deg);
   transform-origin: left;
 }
-.pf-hero-copy .pf-kicker { color: #763059; font-weight: 750; }
 .pf-hero-art {
   position: relative;
   isolation: isolate;
@@ -470,6 +486,9 @@ body::before {
   .pf-map-arrow { width: 86%; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  html:has(.pf-home) { scroll-behavior: smooth; }
+  .pf-home-scroll-line { animation: pf-home-scroll-ink .9s linear 5; }
+  .pf-home-scroll-tip { animation: pf-home-scroll-point .9s ease-in-out 5; }
   #root main > :is(.catalog-header, .pf-page-heading, .pf-home-steps, .pf-featured),
   .pf-admin-sidebar, .pf-hero-art, .pf-hero-copy > :is(h1, p), .pf-map-link,
   .pf-home-steps li, .pf-editor-steps, .pf-catalog-filters {
@@ -494,6 +513,8 @@ body::before {
   .pf-page :is(.pf-button, .product-card):hover { transform: translateY(-3px); }
   .pf-admin-sidebar a:hover { transform: translateX(3px); }
 }
+@keyframes pf-home-scroll-ink { to { stroke-dashoffset: -9; } }
+@keyframes pf-home-scroll-point { 50% { transform: translateY(3px); } }
 @keyframes pf-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pf-ink-trace { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes pf-ink-dashes { to { stroke-dasharray: 5 3; } }

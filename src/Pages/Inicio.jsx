@@ -3,6 +3,8 @@ import { useProductos } from "../context/ProductosContext";
 import ProductCard from "../components/ProductCard";
 import Playera from "../components/Playera";
 import logoPrintFlow from "../assets/LogoPrintFlow.png";
+import logoIcono from "../assets/LogoPrintFlow3.png";
+import logoTexto from "../assets/LogoPrintFlow2.png";
 import "./PrintFlow.css";
 
 const muestra = [
@@ -24,11 +26,14 @@ export default function Inicio() {
 
   return (
     <main className="pf-page pf-home">
-      <section className="pf-hero">
+      <section className="pf-hero" aria-labelledby="pf-home-title">
         <div className="pf-hero-copy">
-          <span className="pf-kicker">Impresión personalizada</span>
-          <h1>Tu diseño.<br /><em>Tu playera.</em></h1>
-          <p>Explora los diseños del catálogo o crea el tuyo con texto e imágenes. Pruébalo en el editor antes de pedir una cotización.</p>
+          <div className="pf-hero-logo">
+            <img className="pf-hero-logo-icono" src={logoIcono} alt="" width="227" height="182" />
+            <img className="pf-hero-logo-texto" src={logoTexto} alt="PrintFlow" width="396" height="102" />
+          </div>
+          <h1 id="pf-home-title">Tu diseño.<br /><em>Tu playera.</em></h1>
+          <p>Somos PrintFlow y hacemos playeras estampadas. Elige un diseño de nuestro catálogo o crea el tuyo con texto e imágenes y revísalo en 3D antes de cotizar.</p>
           <nav className="pf-mindmap" aria-labelledby="pf-map-start">
             <p id="pf-map-start">¿Por dónde quieres empezar?</p>
             <div className="pf-hero-actions">
@@ -50,12 +55,19 @@ export default function Inicio() {
           <span className="pf-art-spark pf-art-spark-top" aria-hidden="true">✧</span>
           <span className="pf-art-spark pf-art-spark-side" aria-hidden="true">✦</span>
           <Playera color="#dcd2f5" elementos={muestra} modo3D corte="oversize" anguloInicial={348} giroAutomatico />
-          <figcaption>Logo de PrintFlow · Arrastra para girar</figcaption>
+          <figcaption>Arrastra la playera para girarla</figcaption>
         </figure>
+        <a href="#como-funciona" className="pf-home-scroll">
+          <span>Descubre cómo funciona</span>
+          <svg viewBox="0 0 94 68" aria-hidden="true" focusable="false">
+            <path className="pf-home-scroll-line" d="M46 3C17 12 19 32 44 31C69 30 70 14 53 17C39 19 37 37 46 57" />
+            <path className="pf-home-scroll-tip" d="m33 49 14 12 9-15" />
+          </svg>
+        </a>
       </section>
 
-      <section className="pf-home-steps">
-        <h2>De tu idea a una cotización</h2>
+      <section className="pf-home-steps" aria-labelledby="como-funciona">
+        <h2 id="como-funciona" tabIndex={-1}>De tu idea a una cotización</h2>
         <ol>
           {pasos.map(([titulo, descripcion]) => (
             <li key={titulo}><div><h3>{titulo}</h3><p>{descripcion}</p></div></li>
