@@ -1,4 +1,4 @@
-import React from "react";
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 
@@ -20,6 +20,9 @@ import AdminProductos from "./Pages/AdminProductos";
 import Personalizar from "./Pages/Personalizar";
 import AdminMensajes from "./Pages/AdminMensajes";
 import AdminInventario from "./Pages/AdminInventario"; // <-- NUEVA IMPORTACIÓN
+
+const AdminSoporte = lazy(() => import("./Pages/AdminSoporte"));
+const BurbujaSoporte = lazy(() => import("./components/Soporte"));
 
 function RutaUsuario({ children }) {
   const { user, cargando } = useAuth();
@@ -61,6 +64,8 @@ function App() {
         <Route path="/admin/mensajes" element={<RutaAdmin><AdminMensajes /></RutaAdmin>} />
         <Route path="/admin/inventario" element={<RutaAdmin><AdminInventario /></RutaAdmin>} /> {/* <-- NUEVA RUTA */}
 
+        <Route path="/admin/soporte" element={<RutaAdmin><Suspense fallback={<p role="status">Cargando soporte...</p>}><AdminSoporte /></Suspense></RutaAdmin>} />
+
         {/* 404 */}
         <Route path="*" element={
           <div style={{ textAlign: "center", padding: "4rem" }}>
@@ -69,6 +74,7 @@ function App() {
         } />
       </Routes>
       <Footer />
+      <Suspense fallback={null}><BurbujaSoporte /></Suspense>
     </>
   );
 }

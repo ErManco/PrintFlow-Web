@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
@@ -8,6 +8,11 @@ import Playera from "../components/Playera";
 import "./PrintFlow.css";
 
 const claveBorrador = "printflow-borrador";
+let borradorTemporal;
+
+const recorrido = [
+  ["color", "Color"], ["diseno", "Diseño"], ["vista", "Vista 3D"], ["cotizacion", "Cotización"],
+];
 const colores = [
   ["Blanco", "#ffffff"], ["Negro", "#222333"], ["Lavanda", "#b4a5ef"],
   ["Menta", "#a9d7bf"], ["Arena", "#e8caa3"],
@@ -15,6 +20,7 @@ const colores = [
 const tallas = ["S", "M", "L", "XL"];
 
 function leerBorrador() {
+  if (borradorTemporal) return borradorTemporal;
   try {
     return JSON.parse(sessionStorage.getItem(claveBorrador)) || {};
   } catch {
@@ -35,6 +41,12 @@ export default function Personalizar() {
   const [cantidad, setCantidad] = useState(borrador.cantidad || 1);
   const [idActivo, setIdActivo] = useState(null);
   const [modo3D, setModo3D] = useState(false);
+  const [revisado, setRevisado] = useState(false);
+  const [pasoElegido, setPasoElegido] = useState(null);
+  const colorRef = useRef(null);
+  const disenoRef = useRef(null);
+  const vistaRef = useRef(null);
+  const cotizacionRef = useRef(null);
   const [leyendoImagen, setLeyendoImagen] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
@@ -43,6 +55,21 @@ export default function Personalizar() {
   const capas = elementos.filter(el => el.vista === cara);
   const activo = capas.find(el => el.id === idActivo);
   const tieneDiseno = elementos.some(el => el.tipo === "imagen" || el.contenido.trim());
+  const pasoActivo = pasoElegido || (!tieneDiseno ? "diseno" : revisado ? "cotizacion" : "vista");
+
+  useEffect(() => {
+    if (enviado) return;
+    borradorTemporal = { colorPlayera, elementos, talla, cantidad, cara };
+    const temporizador = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem(claveBorrador, JSON.stringify(borradorTemporal));
+      } catch {
+        // El editor conserva el borrador en memoria durante esta visita.
+      }
+    }, 400);
+    return () => window.clearTimeout(temporizador);
+  }, [colorPlayera, elementos, talla, cantidad, cara, enviado]);
+
   const guia = !tieneDiseno
     ? "Agrega un texto o sube una imagen para empezar."
     : modo3D
@@ -51,7 +78,22 @@ export default function Personalizar() {
         ? "Arrastra el elemento seleccionado o usa los controles de posición."
         : "Selecciona un elemento para editarlo o abre la vista 3D para revisar tu diseño.";
 
+  function abrirVista() {
+    setModo3D(true);
+    if (tieneDiseno) setRevisado(true);
+  }
+
+  function irAPaso(paso) {
+    const destino = { color: colorRef, diseno: disenoRef, vista: vistaRef, cotizacion: cotizacionRef }[paso].current;
+    setPasoElegido(paso);
+    if (paso === "vista") abrirVista();
+    destino?.focus({ preventScroll: true });
+    destino?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
+
   function agregarElemento(datos) {
+    setPasoElegido(null);
+    setRevisado(false);
     const id = crypto.randomUUID();
     setElementos(prev => [...prev, { id, vista: cara, x: 50, y: 40, ...datos }]);
     setIdActivo(id);
@@ -144,6 +186,7 @@ export default function Personalizar() {
       if (error) throw error;
 
       pedidoPendiente.current = null;
+      borradorTemporal = undefined;
       setEnviado(true);
       mostrarNotificacion("Solicitud enviada. Puedes seguirla en Mis pedidos.", "exito");
       try { sessionStorage.removeItem(claveBorrador); } catch { /* El pedido ya fue enviado. */ }
@@ -173,6 +216,16 @@ export default function Personalizar() {
         <h1>Diseña tu playera</h1>
         <p>Elige el color, personaliza ambos lados y envía el diseño a cotización.</p>
       </div>
+      <ol className="pf-editor-steps" aria-label="Pasos de personalización">
+        {recorrido.map(([paso, nombre], indice) => (
+          <li key={paso}>
+            <button type="button" aria-current={pasoActivo === paso ? "step" : undefined} onClick={() => irAPaso(paso)}>
+              <span className="pf-editor-step-number" aria-hidden="true">{indice + 1}</span>
+              {nombre}
+            </button>
+          </li>
+        ))}
+      </ol>
       <div className="pf-studio">
         <section className="pf-workspace" aria-label="Vista previa de la playera">
           <div className="pf-workspace-bar">
@@ -183,17 +236,25 @@ export default function Personalizar() {
                 </button>
               ))}
             </div>
-            <button type="button" className="pf-view-toggle" aria-pressed={modo3D} onClick={() => setModo3D(!modo3D)}>Vista 3D</button>
+            <button ref={vistaRef} type="button" className="pf-view-toggle" data-sugerido={pasoActivo === "vista" && !modo3D}
+              aria-pressed={modo3D} onClick={() => {
+                setPasoElegido(null);
+                if (modo3D) setModo3D(false);
+                else abrirVista();
+              }}>Vista 3D</button>
           </div>
           <Playera key={modo3D ? cara : "edicion"} color={colorPlayera} elementos={elementos} cara={cara}
             modo3D={modo3D} anguloInicial={cara === "espalda" ? 180 : 0} activo={idActivo} seleccionar={setIdActivo} mover={mover} />
+          {!capas.length && !modo3D && (
+            <button type="button" className="pf-print-marker" onClick={() => irAPaso("diseno")}>+ Agregar diseño</button>
+          )}
           <div className="pf-tip" role="status">
             <span aria-hidden="true">✦</span>
             <p key={guia}>{guia}</p>
           </div>
         </section>
         <form className="pf-tools" onSubmit={solicitarCotizacion}>
-          <fieldset disabled={enviando}>
+          <fieldset ref={colorRef} tabIndex={-1} data-sugerido={pasoActivo === "color"} disabled={enviando}>
             <legend>1. Elige el color</legend>
             <div className="pf-swatches">
               {colores.map(([nombre, hex]) => (
@@ -205,7 +266,7 @@ export default function Personalizar() {
               </label>
             </div>
           </fieldset>
-          <fieldset disabled={enviando || leyendoImagen}>
+          <fieldset ref={disenoRef} tabIndex={-1} data-sugerido={pasoActivo === "diseno"} disabled={enviando || leyendoImagen}>
             <legend>2. Personaliza el {cara === "frente" ? "frente" : "reverso"}</legend>
             <div className="pf-actions">
               <button type="button" className="pf-button" onClick={() => agregarElemento({ tipo: "texto", contenido: "Tu texto", color: "#24243f", tamano: 32, fuente: "Arial" })}>+ Texto</button>
@@ -261,8 +322,8 @@ export default function Personalizar() {
               </div>
             )}
           </fieldset>
-          <fieldset disabled={enviando}>
-            <legend>3. Solicita tu cotización</legend>
+          <fieldset ref={cotizacionRef} tabIndex={-1} data-sugerido={pasoActivo === "cotizacion"} disabled={enviando}>
+            <legend>4. Solicita tu cotización</legend>
             <div className="pf-actions">
               <label className="pf-field">Talla
                 <select value={talla} onChange={event => setTalla(event.target.value)}>

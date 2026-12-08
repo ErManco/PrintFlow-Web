@@ -53,6 +53,7 @@ function Header() {
                 <li><NavLink to="/admin/productos">Agregar Playera</NavLink></li>
                 <li><NavLink to="/admin/inventario">Inventario</NavLink></li>
                 <li><NavLink to="/admin/mensajes">Mensajes</NavLink></li>
+                <li><NavLink to="/admin/soporte">Soporte</NavLink></li>
               </>
             )}
 
