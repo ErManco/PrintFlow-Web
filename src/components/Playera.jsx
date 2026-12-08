@@ -44,8 +44,11 @@ function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
   );
 }
 
-export default function Playera({ color, elementos = sinElementos, cara = "frente", modo3D = false, activo, seleccionar, mover, anguloInicial = 0 }) {
-  const [angulo, setAngulo] = useState(anguloInicial);
+export default function Playera({ color, elementos = sinElementos, cara = "frente", modo3D = false, activo, seleccionar, mover,
+  anguloInicial = 0, angulo: anguloControlado, cambiarAngulo }) {
+  const [anguloInterno, setAnguloInterno] = useState(anguloInicial);
+  const angulo = anguloControlado ?? anguloInterno;
+  const setAngulo = cambiarAngulo ?? setAnguloInterno;
   const [sinWebGL, setSinWebGL] = useState(false);
   const girando = modo3D && !sinWebGL;
   const arrastre = useRef(null);
@@ -70,7 +73,7 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
         ) : (
           <div className="pf-shirt-model" style={{ "--shirt": color }}>
             <Cara key={cara} cara={cara} elementos={elementos} activo={activo} contenedor={contenedor}
-              seleccionar={modo3D ? undefined : seleccionar} mover={mover} />
+              seleccionar={seleccionar} mover={mover} />
           </div>
         )}
       </div>

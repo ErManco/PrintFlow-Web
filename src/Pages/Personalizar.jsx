@@ -19,6 +19,10 @@ const colores = [
 ];
 const tallas = ["S", "M", "L", "XL"];
 
+function anguloDelLado(lado) {
+  return lado === "espalda" ? 180 : 0;
+}
+
 function leerBorrador() {
   if (borradorTemporal) return borradorTemporal;
   try {
@@ -40,9 +44,8 @@ export default function Personalizar() {
   const [talla, setTalla] = useState(borrador.talla || "M");
   const [cantidad, setCantidad] = useState(borrador.cantidad || 1);
   const [idActivo, setIdActivo] = useState(null);
-  const [modo3D, setModo3D] = useState(false);
-  const [revisado, setRevisado] = useState(false);
-  const [pasoElegido, setPasoElegido] = useState(null);
+  const [angulo, setAngulo] = useState(() => anguloDelLado(borrador.cara));
+  const [pasoActivo, setPasoActivo] = useState(() => borrador.elementos?.length ? "diseno" : "color");
   const colorRef = useRef(null);
   const disenoRef = useRef(null);
   const vistaRef = useRef(null);
@@ -52,10 +55,9 @@ export default function Personalizar() {
   const [enviado, setEnviado] = useState(false);
   const pedidoPendiente = useRef(null);
   const solicitudActiva = useRef(false);
-  const capas = elementos.filter(el => el.vista === cara);
+  const capas = elementos.filter(el => (el.vista || "frente") === cara);
   const activo = capas.find(el => el.id === idActivo);
   const tieneDiseno = elementos.some(el => el.tipo === "imagen" || el.contenido.trim());
-  const pasoActivo = pasoElegido || (!tieneDiseno ? "color" : revisado ? "cotizacion" : "vista");
 
   useEffect(() => {
     if (enviado) return;
@@ -70,34 +72,43 @@ export default function Personalizar() {
     return () => window.clearTimeout(temporizador);
   }, [colorPlayera, elementos, talla, cantidad, cara, enviado]);
 
-  const guia = modo3D
-    ? "Arrastra el avatar o usa el control de giro. Puedes cambiar el color aquí y volver a editar el estampado cuando quieras."
-    : !tieneDiseno
-      ? "Elige un color y pulsa Agregar diseño para escribir un texto o subir tu imagen."
-      : activo
-        ? "Arrastra el elemento seleccionado o usa los controles de posición."
-        : "Selecciona un elemento para editarlo o abre la vista 3D para revisar tu diseño.";
-
-  function abrirVista() {
-    setModo3D(true);
-    if (tieneDiseno) setRevisado(true);
-  }
+  const guia = {
+    color: "Elige el color de la playera. Verás el cambio en el avatar al instante.",
+    diseno: activo
+      ? "Ajusta el tamaño y la posición con los controles. Los cambios se ven en el avatar."
+      : "Elige Frente o Espalda y escribe un texto o sube una imagen.",
+    vista: "Gira el avatar con el deslizador o arrástralo para revisar tu diseño desde cualquier ángulo.",
+    cotizacion: "Elige la talla y la cantidad para solicitar tu cotización.",
+  }[pasoActivo];
 
   function irAPaso(paso) {
     const destino = { color: colorRef, diseno: disenoRef, vista: vistaRef, cotizacion: cotizacionRef }[paso].current;
-    setPasoElegido(paso);
-    if (paso === "vista") abrirVista();
+    setPasoActivo(paso);
+    if (paso === "diseno") setAngulo(anguloDelLado(cara));
     destino?.focus({ preventScroll: true });
     destino?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
+  function enfocarEstampado() {
+    setPasoActivo("diseno");
+    const objetivo = anguloDelLado(cara);
+    setAngulo(actual => Math.abs(((actual - objetivo + 540) % 360) - 180) <= 45 ? actual : objetivo);
+  }
+
+  function seleccionarElemento(id) {
+    setIdActivo(id);
+    enfocarEstampado();
+  }
+
+  function cambiarColor(color) {
+    setColorPlayera(color);
+    setPasoActivo("color");
+  }
+
   function agregarElemento(datos) {
-    setPasoElegido(null);
-    setRevisado(false);
     const id = crypto.randomUUID();
     setElementos(prev => [...prev, { id, vista: cara, x: 50, y: 40, ...datos }]);
-    setIdActivo(id);
-    setModo3D(false);
+    seleccionarElemento(id);
   }
 
   function agregarImagen(event) {
@@ -132,6 +143,7 @@ export default function Personalizar() {
 
   function actualizarElemento(id, cambios) {
     setElementos(prev => prev.map(el => el.id === id ? { ...el, ...cambios } : el));
+    enfocarEstampado();
   }
 
   function mover(id, x, y) {
@@ -141,7 +153,7 @@ export default function Personalizar() {
   function elegirCara(lado) {
     if (cara !== lado) setIdActivo(null);
     setCara(lado);
-    setModo3D(false);
+    setAngulo(anguloDelLado(lado));
   }
 
   async function solicitarCotizacion(event) {
@@ -227,27 +239,21 @@ export default function Personalizar() {
         ))}
       </ol>
       <div className="pf-studio">
-        <section className="pf-workspace" aria-label="Vista previa de la playera">
+        <section className="pf-workspace" ref={vistaRef} tabIndex={-1} aria-label="Vista previa de la playera">
           <div className="pf-workspace-bar">
             <div className="pf-segment" aria-label="Lado de la playera">
               {["frente", "espalda"].map(lado => (
-                <button type="button" key={lado} aria-pressed={!modo3D && cara === lado} onClick={() => elegirCara(lado)}>
+                <button type="button" key={lado} aria-pressed={angulo === anguloDelLado(lado) || (lado === "frente" && angulo === 360)} onClick={() => elegirCara(lado)}>
                   {lado === "frente" ? "Frente" : "Espalda"}
                 </button>
               ))}
             </div>
-            <button ref={vistaRef} type="button" className={modo3D ? "pf-edit-preview" : "pf-view-toggle"}
-              data-sugerido={pasoActivo === "vista" && !modo3D} onClick={() => {
-                setPasoElegido(null);
-                if (modo3D) setModo3D(false);
-                else abrirVista();
-              }}>{modo3D ? "Volver a editar" : "Ver en 3D"}</button>
+            <button type="button" className="pf-edit-preview" onClick={() => irAPaso(
+              pasoActivo === "vista" && tieneDiseno ? "cotizacion" : "diseno"
+            )}>{pasoActivo === "vista" && tieneDiseno ? "Continuar a cotización" : "Editar estampado"}</button>
           </div>
-          <Playera key={modo3D ? cara : "edicion"} color={colorPlayera} elementos={elementos} cara={cara}
-            modo3D={modo3D} anguloInicial={cara === "espalda" ? 180 : 0} activo={idActivo} seleccionar={setIdActivo} mover={mover} />
-          {!capas.length && !modo3D && (
-            <button type="button" className="pf-print-marker" onClick={() => irAPaso("diseno")}>+ Agregar diseño</button>
-          )}
+          <Playera color={colorPlayera} elementos={elementos} cara={cara} modo3D angulo={angulo}
+            cambiarAngulo={setAngulo} activo={idActivo} seleccionar={seleccionarElemento} mover={mover} />
           <div className="pf-tip" role="status">
             <span aria-hidden="true">✦</span>
             <p key={guia}>{guia}</p>
@@ -259,20 +265,22 @@ export default function Personalizar() {
             <div className="pf-swatches">
               {colores.map(([nombre, hex]) => (
                 <button key={hex} type="button" title={nombre} aria-label={nombre} aria-pressed={colorPlayera === hex}
-                  style={{ backgroundColor: hex }} onClick={() => { setColorPlayera(hex); setPasoElegido(tieneDiseno ? null : "diseno"); }} />
+                  style={{ backgroundColor: hex }} onClick={() => cambiarColor(hex)} />
               ))}
               <label className="pf-custom-color" title="Color personalizado">
-                <input aria-label="Color personalizado" type="color" value={colorPlayera} onChange={event => {
-                  setColorPlayera(event.target.value);
-                  setPasoElegido(tieneDiseno ? null : "diseno");
-                }} />
+                <input aria-label="Color personalizado" type="color" value={colorPlayera} onChange={event => cambiarColor(event.target.value)} />
               </label>
             </div>
+            <button type="button" className="pf-button pf-next-step" onClick={() => irAPaso("diseno")}>Continuar al diseño →</button>
           </fieldset>
           <fieldset ref={disenoRef} tabIndex={-1} data-sugerido={pasoActivo === "diseno"} disabled={enviando || leyendoImagen}>
             <legend>2. Personaliza el {cara === "frente" ? "frente" : "reverso"}</legend>
             <div className="pf-actions">
-              <button type="button" className="pf-button pf-action-primary" onClick={() => agregarElemento({ tipo: "texto", contenido: "Tu texto", color: "#24243f", tamano: 32, fuente: "Arial" })}>Escribir texto</button>
+              <button type="button" className="pf-button pf-action-primary" onClick={() => {
+                const [r, g, b] = colorPlayera.slice(1).match(/../g).map(channel => parseInt(channel, 16));
+                const color = (r * .299 + g * .587 + b * .114) > 135 ? "#24243f" : "#ffffff";
+                agregarElemento({ tipo: "texto", contenido: "Tu texto", color, tamano: 32, fuente: "Arial" });
+              }}>Escribir texto</button>
               <label className="pf-button pf-upload pf-action-image">
                 <input type="file" accept="image/png,image/jpeg,image/webp" onChange={agregarImagen} />
                 {leyendoImagen ? "Abriendo imagen…" : "Subir imagen"}
@@ -281,7 +289,7 @@ export default function Personalizar() {
             <small>PNG, JPG o WebP · Hasta 2 MB</small>
             {capas.length > 0 && (
               <label className="pf-field">Elemento del diseño
-                <select value={idActivo || ""} onChange={event => { setIdActivo(event.target.value || null); setModo3D(false); }}>
+                <select value={idActivo || ""} onChange={event => seleccionarElemento(event.target.value || null)}>
                   <option value="">Elige un elemento</option>
                   {capas.map(el => <option key={el.id} value={el.id}>{el.tipo === "texto" ? el.contenido || "Texto vacío" : el.nombre || "Imagen"}</option>)}
                 </select>
@@ -320,10 +328,11 @@ export default function Personalizar() {
                 </div>
                 <button className="pf-remove" type="button" onClick={() => {
                   setElementos(prev => prev.filter(el => el.id !== idActivo));
-                  setIdActivo(null);
+                  seleccionarElemento(null);
                 }}>Eliminar elemento</button>
               </div>
             )}
+            {tieneDiseno && <button type="button" className="pf-button pf-next-step" onClick={() => irAPaso("vista")}>Revisar diseño en 3D →</button>}
           </fieldset>
           <fieldset ref={cotizacionRef} tabIndex={-1} data-sugerido={pasoActivo === "cotizacion"} disabled={enviando}>
             <legend>4. Solicita tu cotización</legend>
