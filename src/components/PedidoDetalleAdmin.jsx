@@ -4,6 +4,7 @@ import VisorDiseno, { IconoOjo } from "./VisorDiseno";
 import ChatPedido from "./ChatPedido";
 import { usePedidos } from "../context/PedidosContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
+import DesgloseCotizacion from "./DesgloseCotizacion";
 
 const PASOS = [
   { id: "Pendiente", label: "Pedido recibido", icon: "📦" },
@@ -15,7 +16,12 @@ const PASOS = [
 function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   const { recargarPedidos } = usePedidos();
   const { mostrarNotificacion } = useNotificaciones();
-  const [precioCotizacion, setPrecioCotizacion] = useState("");
+  const [precioCotizacion, setPrecioCotizacion] = useState(
+    pedido.subtotal_cotizacion ?? (pedido.pago_estado === "cotizacion_enviada" ? pedido.total.replace(/^\$/, "") : "")
+  );
+  const [costoEnvio, setCostoEnvio] = useState(pedido.costo_envio ?? "");
+  const [fuenteEnvio, setFuenteEnvio] = useState(pedido.fuente_envio ?? "manual");
+  const [servicioEnvio, setServicioEnvio] = useState(pedido.servicio_envio ?? "");
   const [guardandoPrecio, setGuardandoPrecio] = useState(false);
   const [mostrarDiseno, setMostrarDiseno] = useState(false);
   const [cancelando, setCancelando] = useState(false);
@@ -32,28 +38,20 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   const itemPersonalizado = pedido.items?.find(i => i.es_personalizado);
   const config = itemPersonalizado?.configuracion;
 
-  const handleAsignarPrecio = async () => {
-    const precioNum = parseFloat(precioCotizacion);
-    if (isNaN(precioNum) || precioNum <= 0) return mostrarNotificacion("Ingresa un precio válido mayor a 0.", "advertencia");
-
+  const handleAsignarPrecio = async event => {
+    event.preventDefault();
+    if (guardandoPrecio) return;
     setGuardandoPrecio(true);
     try {
-      const { error: errPedido } = await supabase
-        .from("pedidos")
-        .update({ total: precioNum, pago_estado: "cotizacion_enviada", estado: "Pendiente" })
-        .eq("id", pedido.id);
-
-      if (errPedido) throw errPedido;
-
-      const { error: errItems } = await supabase
-        .from("pedido_items")
-        .update({ precio: precioNum })
-        .eq("pedido_id", pedido.id);
-
-      if (errItems) throw errItems;
-      
-      mostrarNotificacion(`Cotización de $${precioNum.toFixed(2)} enviada al cliente.`, "exito");
-      setPrecioCotizacion("");
+      const { data: total, error } = await supabase.rpc("enviar_cotizacion_con_envio", {
+        p_pedido_id: pedido.id,
+        p_subtotal: precioCotizacion,
+        p_envio: costoEnvio,
+        p_fuente: fuenteEnvio,
+        p_servicio: servicioEnvio.trim(),
+      });
+      if (error) throw error;
+      mostrarNotificacion(`Cotización de $${Number(total).toFixed(2)} MXN enviada al cliente.`, "exito");
       await recargarPedidos();
     } catch (error) {
       mostrarNotificacion("Error al guardar el precio: " + error.message, "error");
@@ -104,6 +102,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
         <div className="seguimiento-header">
           <h2 style={{ textDecoration: estaCancelado ? "line-through" : "none", color: estaCancelado ? "#ef4444" : "#111827" }}>Pedido #{pedido.id}</h2>
           <p>Cliente: <strong>{pedido.cliente}</strong> | Total: <strong>{pedido.total}</strong></p>
+          <DesgloseCotizacion pedido={pedido} />
         </div>
 
         {estaCancelado && (
@@ -113,7 +112,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem", marginBottom: "1.5rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 275px), 1fr))", gap: "1.5rem", marginBottom: "1.5rem" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             {config && <button onClick={() => setMostrarDiseno(true)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", background: "#f5f3ff", border: "1px solid #4f46e5", color: "#4f46e5", padding: "1rem", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", transition: "all 0.2s" }}><IconoOjo />{config.propuestaDisenoPath ? "Ver diseño vigente" : "Ver diseño del cliente"}</button>}
             <div className="timeline-container" style={{ padding: "1rem 0", opacity: estaCancelado ? 0.4 : 1 }}>
@@ -132,7 +131,36 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
             {estaCancelado ? (
               <div style={{ textAlign: "center", color: "#6b7280" }}><p>No hay acciones disponibles para pedidos cancelados.</p></div>
             ) : esCotizacion ? (
-              <><h3 style={{ color: "#92400e", marginBottom: "0.5rem", fontSize: "1rem" }}>Asignar Precio</h3><div style={{ display: "flex", gap: "0.5rem" }}><input type="number" placeholder="MXN" value={precioCotizacion} onChange={(e) => setPrecioCotizacion(e.target.value)} style={{ flex: 1, padding: "0.6rem", borderRadius: "8px", border: "1px solid #d1d5db" }} /><button onClick={handleAsignarPrecio} disabled={guardandoPrecio} style={{ padding: "0.6rem 1rem", background: "#f59e0b", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>{guardandoPrecio ? "..." : "Enviar"}</button></div></>
+              <form onSubmit={handleAsignarPrecio}>
+                <fieldset className="pf-quote-fields" disabled={guardandoPrecio}>
+                  <legend>Cotizar prenda y envío</legend>
+                  <p>{config?.codigoPostalEnvio ? `Destino · C. P. ${config.codigoPostalEnvio}, México`
+                    : "Confirma el código postal con el cliente en el chat."}</p>
+                  <label className="pf-field">Subtotal de prendas (MXN)
+                    <input type="number" min="0.01" step="0.01" required value={precioCotizacion}
+                      onChange={event => setPrecioCotizacion(event.target.value)} />
+                  </label>
+                  <label className="pf-field">Origen de la tarifa
+                    <select value={fuenteEnvio} onChange={event => setFuenteEnvio(event.target.value)}>
+                      <option value="manual">Tarifa de PrintFlow</option>
+                      <option value="plataforma">Cotizada en plataforma de envíos</option>
+                    </select>
+                  </label>
+                  <label className="pf-field">Costo del envío (MXN)
+                    <input type="number" min="0" step="0.01" required value={costoEnvio}
+                      onChange={event => setCostoEnvio(event.target.value)} />
+                  </label>
+                  <label className="pf-field">Paquetería o servicio {fuenteEnvio === "manual" && "(opcional)"}
+                    <input value={servicioEnvio} maxLength={100} required={fuenteEnvio === "plataforma"}
+                      onChange={event => setServicioEnvio(event.target.value)} />
+                  </label>
+                  {precioCotizacion !== "" && costoEnvio !== "" &&
+                    <p>Total a cobrar <strong>${(Number(precioCotizacion) + Number(costoEnvio)).toFixed(2)} MXN</strong></p>}
+                  <button type="submit" className="pf-button pf-primary">
+                    {guardandoPrecio ? "Enviando…" : "Enviar cotización"}
+                  </button>
+                </fieldset>
+              </form>
             ) : (
               <><h3 style={{ marginBottom: "0.5rem", fontSize: "1rem", color: "#374151" }}>Actualizar Estado</h3><div className="estado-buttons" style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>{PASOS.map((paso) => (<button key={paso.id} className={`btn-estado ${pedido.estado === paso.id ? 'current' : ''}`} onClick={() => onUpdateStatus(pedido.id, paso.id)} disabled={pedido.estado === paso.id} style={{ fontSize: "0.75rem", padding: "0.3rem 0.6rem" }}>{paso.label}</button>))}</div></>
             )}

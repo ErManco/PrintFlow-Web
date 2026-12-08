@@ -133,12 +133,12 @@ function wrapText(ctx, text, width) {
   });
 }
 
-function paintDesign(canvas, elementos, images) {
+function paintDesign(canvas, elementos, images, muestra) {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const fondo = elementos.find(esPatronCompleto);
+  const fondo = !muestra && elementos.find(esPatronCompleto);
   if (fondo) {
     for (const { x, y, ancho, alto } of superficies) {
       ctx.save();
@@ -155,6 +155,7 @@ function paintDesign(canvas, elementos, images) {
     const { x, y, ancho, alto } = zona;
     const scale = elemento.tamano / 380 * alto;
     ctx.save();
+    if (muestra) ctx.translate(-muestra.x, -muestra.y);
     ctx.beginPath();
     ctx.rect(x, y, ancho, alto);
     ctx.clip();
@@ -283,7 +284,22 @@ function crearRenderizador(canvas, corte, modelo) {
   };
 }
 
-export default function Playera3D({ color, elementos, angulo, zoom, corte, modelo, onUnavailable }) {
+export function capaEnPunto(elementos, punto, imageCache) {
+  const zona = superficies.find(superficie => superficie.id === punto.superficie);
+  const muestra = { x: zona.x + punto.x / 100 * zona.ancho - .5, y: zona.y + punto.y / 100 * zona.alto - .5 };
+  const pixel = document.createElement("canvas");
+  pixel.width = pixel.height = 1;
+  const ctx = pixel.getContext("2d", { willReadFrequently: true });
+  for (let i = elementos.length - 1; i >= 0; i--) {
+    const capa = capaContinua(elementos[i]);
+    if (capa.superficie !== punto.superficie || esPatronCompleto(capa)) continue;
+    paintDesign(pixel, [capa], [imageCache.get(capa.url)], muestra);
+    if (ctx.getImageData(0, 0, 1, 1).data[3]) return capa;
+  }
+  return null;
+}
+
+export default function Playera3D({ color, elementos, angulo, zoom, corte, modelo, onUnavailable, imagenes }) {
   const ref = useRef(null);
   const renderer = useRef(null);
   const current = useRef({ angulo, color, zoom });
@@ -312,7 +328,7 @@ export default function Playera3D({ color, elementos, angulo, zoom, corte, model
   useEffect(() => {
     const render = renderer.current;
     if (!render) return;
-    const cache = imageCache.current;
+    const cache = imagenes ?? imageCache.current;
     const urls = new Set(elementos.filter(elemento => elemento.tipo === "imagen").map(elemento => elemento.url));
     for (const url of cache.keys()) {
       if (!urls.has(url)) cache.delete(url);
@@ -332,7 +348,7 @@ export default function Playera3D({ color, elementos, angulo, zoom, corte, model
     pendientes.forEach(image => image.addEventListener("load", update));
     update();
     return () => pendientes.forEach(image => image.removeEventListener("load", update));
-  }, [elementos, corte, modelo]);
+  }, [elementos, corte, modelo, imagenes]);
 
   useEffect(() => {
     current.current = { angulo, color, zoom };

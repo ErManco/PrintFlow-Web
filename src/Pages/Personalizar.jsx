@@ -60,6 +60,7 @@ export default function Personalizar() {
   const [zona, setZona] = useState("cuerpo");
   const [talla, setTalla] = useState(borrador.talla || "M");
   const [cantidad, setCantidad] = useState(borrador.cantidad || 1);
+  const [codigoPostal, setCodigoPostal] = useState(borrador.codigoPostal || "");
   const [idActivo, setIdActivo] = useState(null);
   const [angulo, setAngulo] = useState(0);
   const [vistaPlana, setVistaPlana] = useState(false);
@@ -71,6 +72,8 @@ export default function Personalizar() {
   const disenoRef = useRef(null);
   const vistaRef = useRef(null);
   const cotizacionRef = useRef(null);
+  const textoRef = useRef(null);
+  const enfocarTexto = useRef(false);
   const [leyendoImagen, setLeyendoImagen] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
@@ -86,7 +89,7 @@ export default function Personalizar() {
 
   useEffect(() => {
     if (enviado) return;
-    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte };
+    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte, codigoPostal };
     const temporizador = window.setTimeout(() => {
       try {
         sessionStorage.setItem(claveBorrador, JSON.stringify(borradorTemporal));
@@ -95,15 +98,22 @@ export default function Personalizar() {
       }
     }, 400);
     return () => window.clearTimeout(temporizador);
-  }, [colorPlayera, elementos, talla, cantidad, corte, enviado]);
+  }, [colorPlayera, elementos, talla, cantidad, corte, codigoPostal, enviado]);
+
+  useEffect(() => {
+    if (!enfocarTexto.current || !textoRef.current) return;
+    enfocarTexto.current = false;
+    textoRef.current.focus();
+    textoRef.current.select();
+  }, [idActivo]);
 
   const guia = patronCompleto ? "El patrón cubre el cuerpo y las mangas disponibles. Gira la prenda para revisar la cobertura y añade texto o imágenes encima." : colocando && activo && !vistaPlana ? "Pulsa sobre la tela para colocar la capa seleccionada. Puedes girar la prenda con el deslizador." : {
     color: "Elige el corte y el color. La prenda se actualiza al instante.",
     diseno: activo
-      ? vistaPlana ? "Arrastra la capa o haz clic en otro punto del mapa para colocarla. Los bordes laterales del contorno se unen." : "Gira la prenda para ver tu diseño. Abre Mapa de impresión para mover la capa por el contorno o las mangas."
+      ? vistaPlana ? "Arrastra la capa o haz clic en otro punto del mapa para colocarla. Los bordes laterales del contorno se unen." : "Arrastra el diseño directamente sobre la tela. Usa la barra de abajo para girar la playera."
       : "Añade texto, imágenes, figuras o estampados. Puedes moverlos por el contorno y por cada manga.",
-    vista: "Arrastra la playera para girarla o acércate para revisar los detalles del estampado.",
-    cotizacion: "Elige la talla y la cantidad para solicitar tu cotización.",
+    vista: "Usa la barra para girar la playera y los botones de zoom para revisar el estampado.",
+    cotizacion: "Indica talla, cantidad y código postal para cotizar la prenda con envío.",
   }[pasoActivo];
 
   function irAPaso(paso) {
@@ -138,10 +148,15 @@ export default function Personalizar() {
     const capa = { id, superficie: zona, x: zona === "cuerpo" ? ((angulo + 180) % 360) / 3.6 : 50, y: 37, ...datos };
     setElementos(prev => esPatronCompleto(capa) ? [capa, ...prev.filter(el => !esPatronCompleto(el))] : [...prev, capa]);
     setIdActivo(id);
+    setColocando(false);
     if (esPatronCompleto(capa)) {
-      setColocando(false);
       setPasoActivo("diseno");
     } else enfocarEstampado(capa.superficie, capa.x);
+  }
+
+  function agregarTexto() {
+    enfocarTexto.current = true;
+    agregarElemento({ tipo: "texto", contenido: "", color: colorInicialDeTexto(colorPlayera), tamano: 32, fuente: "Arial" });
   }
 
   function cambiarCobertura(cobertura) {
@@ -231,10 +246,10 @@ export default function Personalizar() {
   async function solicitarCotizacion(event) {
     event.preventDefault();
     if (!tieneDiseno || cargando || leyendoImagen || solicitudActiva.current) return;
-    const configuracion = { colorPlayera, corte, elementos: capas.filter(conContenido) };
+    const configuracion = { colorPlayera, corte, elementos: capas.filter(conContenido), codigoPostalEnvio: codigoPostal };
     if (!user) {
       try {
-        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte }));
+        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte, codigoPostal }));
         navigate("/login", { state: { volverAlEditor: true } });
       } catch {
         mostrarNotificacion("El borrador supera el espacio disponible. Reduce el tamaño de las imágenes antes de iniciar sesión.", "advertencia");
@@ -310,7 +325,7 @@ export default function Personalizar() {
               <span className="pf-editor-step-number" aria-hidden="true">{indice + 1}</span>
               <span><strong>{nombre}</strong><small>{{
                 color: "Escoge modelo y color", diseno: "Añade texto, imágenes o patrones",
-                vista: "Gira y revisa el resultado", cotizacion: "Indica talla y cantidad",
+                vista: "Gira y revisa el resultado", cotizacion: "Indica talla, cantidad y destino",
               }[paso]}</small></span>
             </button>
           </li>
@@ -329,6 +344,8 @@ export default function Personalizar() {
             )}>{pasoActivo === "vista" && tieneDiseno ? "Continuar a cotización" : "Editar estampado"}</button>
           </div>
           {vistaPlana ? mapa : <Playera color={colorPlayera} elementos={capas} corte={corte} modo3D angulo={angulo}
+            seleccionarEnPrenda={(id, superficie) => { setIdActivo(id); setColocando(false); setZona(superficie); setPasoActivo("diseno"); }}
+            moverEnPrenda={(id, superficie, x, y) => colocar(superficie, x, y, id, false)}
             cambiarAngulo={setAngulo} alternativa={mapa} controles colocarEnPrenda={colocando && activo && !patronCompleto ? punto => {
               colocar(punto.superficie, punto.x, punto.y, activo.id, false);
               setColocando(false);
@@ -364,15 +381,13 @@ export default function Personalizar() {
             <details className="pf-editor-help">
               <summary>¿Cómo coloco un diseño?</summary>
               <ol>
-                <li>Añade texto, una imagen o una figura. Luego selecciona su capa.</li>
-                <li>En la vista de la playera, pulsa <strong>Colocar en 3D</strong> y toca la tela. Para moverlo con precisión, abre <strong>Mapa de impresión</strong> y arrastra la capa.</li>
+                <li>Añade texto, una imagen o una figura y arrástrala directamente sobre la tela en 3D.</li>
+                <li>Usa la barra inferior para girar la playera. En <strong>Capas</strong> puedes seleccionar un elemento para editarlo.</li>
                 <li>Para cubrir toda la tela, abre <strong>Estampados</strong> y selecciona <strong>Toda la playera</strong>.</li>
               </ol>
             </details>
             <div className="pf-actions">
-              <button type="button" className="pf-button pf-action-primary" onClick={() => agregarElemento({
-                tipo: "texto", contenido: "Tu texto", color: colorInicialDeTexto(colorPlayera), tamano: 32, fuente: "Arial",
-              })}>Escribir texto</button>
+              <button type="button" className="pf-button pf-action-primary" onClick={agregarTexto}>+ Agregar texto</button>
               <button type="button" className="pf-button pf-library-toggle" aria-expanded={biblioteca === "figura"}
                 onClick={() => { setBiblioteca(biblioteca === "figura" ? null : "figura"); setPasoActivo("diseno"); }}>Figuras</button>
               <button type="button" className="pf-button pf-library-toggle" aria-expanded={biblioteca === "patron"}
@@ -419,6 +434,7 @@ export default function Personalizar() {
             {capas.length > 0 && (
               <section className="pf-layers" aria-label="Capas de la prenda">
                 <h2>Capas <span>{capas.length}</span></h2>
+                <button type="button" onClick={agregarTexto}>+ Agregar otro texto</button>
                 <ul>
                   {[...capas].reverse().map(el => (
                     <li key={el.id}><button type="button" aria-pressed={el.id === idActivo} onClick={() => seleccionarElemento(el.id)}>
@@ -448,7 +464,8 @@ export default function Personalizar() {
                 {activo.tipo === "texto" && (
                   <>
                     <label className="pf-field">Texto
-                      <input value={activo.contenido} maxLength={100} onChange={event => actualizarElemento(activo.id, { contenido: event.target.value })} />
+                      <input ref={textoRef} value={activo.contenido} placeholder="Escribe el texto de esta capa" maxLength={100}
+                        onChange={event => actualizarElemento(activo.id, { contenido: event.target.value })} />
                     </label>
                     <div className="pf-actions">
                       <label className="pf-field">Tipografía
@@ -528,6 +545,11 @@ export default function Personalizar() {
                 <input type="number" min="1" step="1" required value={cantidad} onChange={event => setCantidad(event.target.value)} />
               </label>
             </div>
+            <label className="pf-field">Código postal de envío (México)
+              <input type="text" inputMode="numeric" autoComplete="shipping postal-code" pattern="[0-9]{5}" maxLength={5}
+                value={codigoPostal} onChange={event => setCodigoPostal(event.target.value)} required />
+              <small>El equipo usará este código postal para calcular el envío e incluirlo en tu cotización.</small>
+            </label>
             <button type="submit" className="pf-button pf-primary pf-submit" disabled={!tieneDiseno || enviando || cargando || leyendoImagen}>
               {enviando ? "Enviando diseño…" : user ? "Solicitar cotización" : "Iniciar sesión para cotizar"}
             </button>

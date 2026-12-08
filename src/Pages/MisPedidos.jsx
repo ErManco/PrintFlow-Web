@@ -6,6 +6,7 @@ import { useNotificaciones } from "../context/NotificacionesContext";
 import VisorDiseno, { IconoOjo } from "../components/VisorDiseno";
 import ChatPedido from "../components/ChatPedido";
 import MapaCliente from "../components/MapaCliente";
+import DesgloseCotizacion from "../components/DesgloseCotizacion";
 import { supabase } from "../lib/supabase";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -196,11 +197,14 @@ function MisPedidos() {
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: "600px" }}>
             <button className="modal-close" onClick={() => setPedidoAbiertoId(null)}>×</button>
             <h2 style={{ textAlign: "center", marginBottom: "1rem" }}>Pedido #{modalAbierto.id}</h2>
+            <DesgloseCotizacion pedido={modalAbierto} />
             
             {modalAbierto.pago_estado === "cotizacion_enviada" && modalAbierto.estado !== "Cancelado" && (
               <div style={{ background: "#f0fdf4", padding: "1.5rem", borderRadius: "12px", marginBottom: "1.5rem", border: "1px solid #10b981", textAlign: "center" }}>
                 <h3 style={{ color: "#065f46", marginBottom: "0.5rem" }}>¡Tienes una propuesta!</h3>
-                <p style={{ color: "#047857", marginBottom: "1rem" }}>El diseñador ha cotizado tu playera en <strong>{modalAbierto.total}</strong>.</p>
+                {modalAbierto.costo_envio == null && <p style={{ color: "#047857", marginBottom: "1rem" }}>
+                  Total de la cotización <strong>{modalAbierto.total} MXN</strong>
+                </p>}
                 <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap" }}>
                   <button onClick={() => handlePagarCotizacion(modalAbierto.id, "stripe")} disabled={procesandoPago} style={{ padding: "0.6rem 1rem", background: "#635bff", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>💳 Stripe</button>
                   <button onClick={() => handlePagarCotizacion(modalAbierto.id, "paypal")} disabled={procesandoPago} style={{ padding: "0.6rem 1rem", background: "#0070ba", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>🅿️ PayPal</button>

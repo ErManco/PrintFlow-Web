@@ -34,7 +34,7 @@ export function puntoEstampado(corte, angulo, zoom, aspect, pantallaX, pantallaY
     if (fondo <= cercano) continue;
     cercano = fondo;
     const material = vertices[i + 6];
-    if (material === 2 || material === 3 || (modelo?.tela && determinante < 0)) {
+    if (material === 2 || material === 3 || (modelo?.tela && !modelo.paleta && determinante < 0)) {
       punto = null;
       continue;
     }
@@ -42,9 +42,10 @@ export function puntoEstampado(corte, angulo, zoom, aspect, pantallaX, pantallaY
     const suma = pesos[0] + pesos[1] + pesos[2];
     const leer = eje => (pesos[0] * vertices[i + eje] + pesos[1] * vertices[i + paso + eje]
       + pesos[2] * vertices[i + 2 * paso + eje]) / suma;
+    const telaX = leer(7) + (material === 0 ? .5 : 0);
     punto = {
       superficie: material === 0 ? "cuerpo" : material === 1 ? "manga-izquierda" : "manga-derecha",
-      x: ((leer(7) + (material === 0 ? .5 : 0)) % 1) * 100,
+      x: (material === 0 || modelo?.tela ? telaX - Math.floor(telaX) : telaX) * 100,
       y: leer(8) * 100,
     };
   }

@@ -114,7 +114,7 @@ function Pedidos() {
       )}
 
       {pedidoSeleccionado && (
-        <PedidoDetalleAdmin 
+        <PedidoDetalleAdmin key={pedidoSeleccionado.id}
           pedido={pedidoSeleccionado} 
           onClose={() => {
             setParametros({}, { replace: true });
