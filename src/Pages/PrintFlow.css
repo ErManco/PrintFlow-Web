@@ -359,7 +359,7 @@ body::before {
     linear-gradient(120deg, #f2e6ff, #fff1d3 58%, #d9f3ef);
   box-shadow: 4px 5px 0 #8b65ae32;
 }
-.pf-home-galeria-heading, .pf-home-galeria-acciones {
+.pf-home-galeria-heading {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -370,6 +370,9 @@ body::before {
 .pf-home-galeria-heading h2 span { color: #8546aa; font-size: .75em; }
 .pf-home-galeria > p { margin-top: 1rem; color: var(--pf-muted); }
 .pf-home-galeria-ventana { container-type: inline-size; margin-top: .75rem; overflow-x: auto; }
+.pf-home-galeria-ventana:has([data-animada="true"]) { cursor: grab; }
+.pf-home-galeria-ventana[data-arrastrando="true"],
+.pf-home-galeria-ventana[data-arrastrando="true"] a { cursor: grabbing; user-select: none; }
 .pf-home-galeria-cinta { display: flex; width: max-content; max-width: none; }
 .pf-home-galeria-grupo {
   display: flex;
@@ -379,7 +382,7 @@ body::before {
   margin: 0;
   padding: 1.2rem 1.1rem 1.2rem .4rem;
 }
-.pf-home-galeria-grupo[aria-hidden], .pf-home-galeria-pausa { display: none; }
+.pf-home-galeria-grupo[aria-hidden] { display: none; }
 .pf-home-galeria-tarjeta {
   flex: 0 0 clamp(9rem, 44cqw, 13.5rem);
   width: clamp(9rem, 44cqw, 13.5rem);
@@ -391,6 +394,8 @@ body::before {
 }
 .pf-home-galeria-tarjeta:nth-child(even) { transform: rotate(3deg); background: #ffedf5; }
 .pf-home-galeria-tarjeta:nth-child(3n) { background: #e7f8f3; }
+.pf-home-galeria-tarjeta a { display: block; height: 100%; color: inherit; text-decoration: none; }
+.pf-home-galeria-tarjeta a:hover span { text-decoration: underline; text-underline-offset: .2em; }
 .pf-home-galeria-tarjeta img {
   display: block;
   width: 100%;
@@ -401,7 +406,6 @@ body::before {
   background: #f4eef9;
 }
 .pf-home-galeria-tarjeta span { display: block; margin: .45rem .25rem 0; font-weight: 700; overflow-wrap: anywhere; }
-@keyframes pf-galeria-desplazar { to { transform: translateX(-50%); } }
 .pf-color-heading { padding: 0 0 .9rem; border-bottom: 2px dashed #9271a06e; }
 .pf-catalog-hero {
   display: grid;
@@ -536,10 +540,6 @@ body::before {
   .pf-home-scroll-line { animation: pf-home-scroll-ink .9s linear 5; }
   .pf-home-scroll-tip { animation: pf-home-scroll-point .9s ease-in-out 5; }
   .pf-home-ramas path { animation: pf-home-ramas-tinta 1s linear 4; }
-  .pf-home-galeria-pausa { display: inline-flex; }
-  .pf-home-galeria-ventana:has([data-animada="true"]) { overflow: hidden; }
-  .pf-home-galeria-cinta[data-animada="true"] { animation: pf-galeria-desplazar var(--pf-galeria-duracion) linear infinite; }
-  .pf-home-galeria-cinta[data-en-pausa="true"] { animation-play-state: paused; }
   .pf-home-galeria-cinta[data-animada="true"] .pf-home-galeria-grupo { display: flex; min-width: 100cqw; }
   .pf-home-galeria-cinta[data-animada="true"] .pf-home-galeria-tarjeta { flex-grow: 1; }
   #root main > :is(.catalog-header, .pf-page-heading, .pf-featured),

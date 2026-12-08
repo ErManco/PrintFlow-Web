@@ -1,6 +1,6 @@
 ﻿import { Link } from "react-router-dom";
 import { useProductos } from "../context/ProductosContext";
-import { useState } from "react";
+import GaleriaCatalogo from "../components/GaleriaCatalogo";
 import ProductCard from "../components/ProductCard";
 import Playera from "../components/Playera";
 import logoPrintFlow from "../assets/LogoPrintFlow.png";
@@ -12,11 +12,9 @@ const muestra = [
 ];
 export default function Inicio() {
   const { productos, cargando } = useProductos();
-  const [catalogoEnPausa, setCatalogoEnPausa] = useState(false);
   const destacados = productos.slice(0, 3);
   const galeria = productos.filter(producto => producto.imagen).slice(0, 10);
   const vistaCatalogo = galeria.slice(0, 2);
-  const galeriaAnimada = galeria.length > 1;
 
   return (
     <main className="pf-page pf-home">
@@ -67,9 +65,9 @@ export default function Inicio() {
               <Link className="pf-button" to="/catalogo">Ver catálogo <span aria-hidden="true">↗</span></Link>
             </div>
             {vistaCatalogo.length > 0 && <div className="pf-home-catalogo-vista" data-imagenes={vistaCatalogo.length}>
-              {vistaCatalogo.map(producto => <div className="pf-home-muestra" key={producto.id}>
+              {vistaCatalogo.map(producto => <Link className="pf-home-muestra" key={producto.id} to={`/producto/${producto.id}`} aria-label={producto.titulo}>
                 <img src={producto.imagen} alt="" loading="lazy" />
-              </div>)}
+              </Link>)}
             </div>}
           </article>
         </div>
@@ -78,35 +76,10 @@ export default function Inicio() {
       <section className="pf-home-galeria" aria-labelledby="vista-catalogo">
         <div className="pf-home-galeria-heading">
           <h2 id="vista-catalogo">Un vistazo al catálogo <span aria-hidden="true">✦</span></h2>
-          <div className="pf-home-galeria-acciones">
-            {galeriaAnimada && (
-              <button className="pf-button pf-home-galeria-pausa" type="button" onClick={() => setCatalogoEnPausa(enPausa => !enPausa)}>
-                {catalogoEnPausa ? "Reanudar" : "Pausar"}
-              </button>
-            )}
-            <Link className="pf-button pf-primary" to="/catalogo">Ir al catálogo <span aria-hidden="true">↗</span></Link>
-          </div>
+          <Link className="pf-button pf-primary" to="/catalogo">Ir al catálogo <span aria-hidden="true">↗</span></Link>
         </div>
         {galeria.length > 0 ? (
-          <div className="pf-home-galeria-ventana">
-            <div
-              className="pf-home-galeria-cinta"
-              data-animada={galeriaAnimada}
-              data-en-pausa={catalogoEnPausa}
-              style={{ "--pf-galeria-duracion": `${Math.max(24, galeria.length * 6)}s` }}
-            >
-              {(galeriaAnimada ? [false, true] : [false]).map(copia => (
-                <ul className="pf-home-galeria-grupo" key={String(copia)} aria-hidden={copia || undefined}>
-                  {galeria.map(producto => (
-                    <li className="pf-home-galeria-tarjeta" key={producto.id}>
-                      <img src={producto.imagen} alt="" loading="lazy" decoding="async" />
-                      <span>{producto.titulo}</span>
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
-          </div>
+          <GaleriaCatalogo productos={galeria} />
         ) : (
           <p role="status">{cargando ? "Cargando catálogo…" : "Por ahora no hay fotos para mostrar aquí."}</p>
         )}
