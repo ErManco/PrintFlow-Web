@@ -3,7 +3,6 @@
 .pf-shirt-scene.is-3d { cursor: grab; touch-action: pan-y; }
 .pf-shirt-scene.is-3d:active { cursor: grabbing; }
 .pf-shirt-scene.is-3d[data-editando="true"] { cursor: move; touch-action: none; }
-.pf-shirt-scene.is-3d[data-colocando="true"] { cursor: crosshair; }
 .pf-shirt-model, .pf-shirt-face, .pf-shirt-fabric, .pf-shirt-print { position: absolute; inset: 0; }
 .pf-shirt-fabric {
   clip-path: polygon(10% 22%, 34% 12%, 42% 11%, 46% 17%, 50% 19%, 54% 17%, 58% 11%, 66% 12%, 90% 22%, 98% 42%, 80% 51%, 74% 40%, 74% 90%, 68% 92%, 32% 92%, 26% 90%, 26% 40%, 20% 51%, 2% 42%);
@@ -31,5 +30,10 @@ button.pf-shirt-layer { cursor: grab; touch-action: none; }
 button.pf-shirt-layer[aria-pressed="true"] { border: 1px dashed #6455ff; }
 .pf-rotation { display: grid; justify-items: center; gap: .25rem; font-size: .85rem; }
 .pf-rotation input { width: min(80%, 240px); }
+.pf-rotation-editor {
+  background: #edf7f5; color: #244b56; border: 1px solid #badad6;
+  border-radius: .8rem; padding: .55rem .6rem; font-weight: 700; text-align: center;
+}
+.pf-rotation-editor input { cursor: ew-resize; }
 .pf-preview-controls { display: grid; gap: .55rem; }
 .pf-camera { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; }

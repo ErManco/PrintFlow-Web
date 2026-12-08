@@ -6,7 +6,7 @@ import { usePedidos } from "../context/PedidosContext";
 import { supabase } from "../lib/supabase";
 import Playera from "../components/Playera";
 import LienzoEstampado from "../components/LienzoEstampado";
-import { capaContinua, cortes, superficies } from "../components/superficies";
+import { capaContinua, cortes } from "../components/superficies";
 import Estampa from "../components/Estampa";
 import { esPatronCompleto, figuras, nombreDeCapa, patrones } from "../components/estampados";
 import "./PrintFlow.css";
@@ -64,7 +64,6 @@ export default function Personalizar() {
   const [idActivo, setIdActivo] = useState(null);
   const [angulo, setAngulo] = useState(0);
   const [vistaPlana, setVistaPlana] = useState(false);
-  const [colocando, setColocando] = useState(false);
   const [biblioteca, setBiblioteca] = useState(null);
   const [coberturaNueva, setCoberturaNueva] = useState("prenda");
   const [pasoActivo, setPasoActivo] = useState(() => borrador.elementos?.length ? "diseno" : "color");
@@ -107,19 +106,9 @@ export default function Personalizar() {
     textoRef.current.select();
   }, [idActivo]);
 
-  const guia = patronCompleto ? "El patrón cubre el cuerpo y las mangas disponibles. Gira la prenda para revisar la cobertura y añade texto o imágenes encima." : colocando && activo && !vistaPlana ? "Pulsa sobre la tela para colocar la capa seleccionada. Puedes girar la prenda con el deslizador." : {
-    color: "Elige el corte y el color. La prenda se actualiza al instante.",
-    diseno: activo
-      ? vistaPlana ? "Arrastra la capa o haz clic en otro punto del mapa para colocarla. Los bordes laterales del contorno se unen." : "Arrastra el diseño directamente sobre la tela. Usa la barra de abajo para girar la playera."
-      : "Añade texto, imágenes, figuras o estampados. Puedes moverlos por el contorno y por cada manga.",
-    vista: "Usa la barra para girar la playera y los botones de zoom para revisar el estampado.",
-    cotizacion: "Indica talla, cantidad y código postal para cotizar la prenda con envío.",
-  }[pasoActivo];
-
   function irAPaso(paso) {
     const destino = { color: colorRef, diseno: disenoRef, vista: vistaRef, cotizacion: cotizacionRef }[paso].current;
     setPasoActivo(paso);
-    setColocando(false);
     if (paso === "vista") setVistaPlana(false);
     destino?.focus({ preventScroll: true });
     destino?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
@@ -133,7 +122,6 @@ export default function Personalizar() {
 
   function seleccionarElemento(id) {
     setIdActivo(id);
-    setColocando(false);
     const capa = capas.find(el => el.id === id);
     if (capa) enfocarEstampado(capa.superficie, capa.x);
   }
@@ -148,7 +136,6 @@ export default function Personalizar() {
     const capa = { id, superficie: zona, x: zona === "cuerpo" ? ((angulo + 180) % 360) / 3.6 : 50, y: 37, ...datos };
     setElementos(prev => esPatronCompleto(capa) ? [capa, ...prev.filter(el => !esPatronCompleto(el))] : [...prev, capa]);
     setIdActivo(id);
-    setColocando(false);
     if (esPatronCompleto(capa)) {
       setPasoActivo("diseno");
     } else enfocarEstampado(capa.superficie, capa.x);
@@ -161,7 +148,6 @@ export default function Personalizar() {
 
   function cambiarCobertura(cobertura) {
     const capa = { ...activo, cobertura };
-    setColocando(false);
     setElementos(prev => cobertura === "prenda"
       ? [{ ...capa, superficie: "cuerpo" }, ...prev.filter(el => el.id !== capa.id && !esPatronCompleto(el))]
       : prev.map(el => el.id === capa.id ? capa : el));
@@ -336,23 +322,27 @@ export default function Personalizar() {
           <div className="pf-workspace-bar">
             <div className="pf-segment pf-view-switch" role="group" aria-label="Tipo de vista">
               <button type="button" aria-pressed={!vistaPlana} onClick={() => setVistaPlana(false)}>Playera 3D</button>
-              <button type="button" aria-pressed={vistaPlana} onClick={() => { setVistaPlana(true); setColocando(false); setPasoActivo("diseno"); }}>Mapa de impresión</button>
+              <button type="button" aria-pressed={vistaPlana} onClick={() => { setVistaPlana(true); setPasoActivo("diseno"); }}>Mapa de impresión</button>
             </div>
-            {activo && !patronCompleto && !vistaPlana && <button type="button" aria-pressed={colocando} onClick={() => setColocando(!colocando)}>Colocar en 3D</button>}
             <button type="button" className="pf-edit-preview" onClick={() => irAPaso(
               pasoActivo === "vista" && tieneDiseno ? "cotizacion" : "diseno"
             )}>{pasoActivo === "vista" && tieneDiseno ? "Continuar a cotización" : "Editar estampado"}</button>
           </div>
           {vistaPlana ? mapa : <Playera color={colorPlayera} elementos={capas} corte={corte} modo3D angulo={angulo}
-            seleccionarEnPrenda={(id, superficie) => { setIdActivo(id); setColocando(false); setZona(superficie); setPasoActivo("diseno"); }}
+            seleccionarEnPrenda={(id, superficie) => { setIdActivo(id); setZona(superficie); setPasoActivo("diseno"); }}
             moverEnPrenda={(id, superficie, x, y) => colocar(superficie, x, y, id, false)}
-            cambiarAngulo={setAngulo} alternativa={mapa} controles colocarEnPrenda={colocando && activo && !patronCompleto ? punto => {
-              colocar(punto.superficie, punto.x, punto.y, activo.id, false);
-              setColocando(false);
-            } : undefined} />}
-          <div className="pf-tip" role="status">
-            <span aria-hidden="true">✦</span>
-            <p key={guia}>{guia}</p>
+            cambiarAngulo={setAngulo} alternativa={mapa} controles />}
+          <div className="pf-edit-map">
+            <p className="pf-edit-map-root" role="status">
+              {activo ? <>Capa activa <strong>{nombreDeCapa(activo)}</strong></> : "Coloca tu diseño"}
+            </p>
+            <ul className="pf-edit-map-branches">
+              <li><strong>Elige</strong><span>Haz clic en un elemento o selecciónalo en Capas.</span></li>
+              <li><strong>Mueve</strong><span>{patronCompleto ? "El fondo cubre toda la prenda." :
+                vistaPlana ? "Arrastra la capa o elige un punto del mapa." : "Arrastra el elemento sobre la tela."}</span></li>
+              <li><strong>{vistaPlana ? "Revisa en 3D" : "Gira"}</strong><span>{vistaPlana ?
+                "Abre Playera 3D para revisar el resultado." : "Usa la barra debajo de la playera."}</span></li>
+            </ul>
           </div>
         </section>
         <form className="pf-tools" onSubmit={solicitarCotizacion}>
@@ -378,14 +368,6 @@ export default function Personalizar() {
           </fieldset>
           <fieldset ref={disenoRef} tabIndex={-1} data-sugerido={pasoActivo === "diseno"} disabled={enviando || leyendoImagen}>
             <legend>2. Personaliza la prenda</legend>
-            <details className="pf-editor-help">
-              <summary>¿Cómo coloco un diseño?</summary>
-              <ol>
-                <li>Añade texto, una imagen o una figura y arrástrala directamente sobre la tela en 3D.</li>
-                <li>Usa la barra inferior para girar la playera. En <strong>Capas</strong> puedes seleccionar un elemento para editarlo.</li>
-                <li>Para cubrir toda la tela, abre <strong>Estampados</strong> y selecciona <strong>Toda la playera</strong>.</li>
-              </ol>
-            </details>
             <div className="pf-actions">
               <button type="button" className="pf-button pf-action-primary" onClick={agregarTexto}>+ Agregar texto</button>
               <button type="button" className="pf-button pf-library-toggle" aria-expanded={biblioteca === "figura"}
@@ -448,11 +430,6 @@ export default function Personalizar() {
             )}
             {activo && (
               <div className="pf-layer-controls">
-                {!patronCompleto && <button type="button" className="pf-button pf-jump-preview" onClick={() => {
-                  irAPaso("vista");
-                  setPasoActivo("diseno");
-                  setColocando(true);
-                }}>Colocar esta capa en la playera →</button>}
                 {activo.tipo === "patron" && (
                   <label className="pf-field">Cobertura del estampado
                     <select value={patronCompleto ? "prenda" : "parche"} onChange={event => cambiarCobertura(event.target.value)}>
@@ -495,21 +472,6 @@ export default function Personalizar() {
                   <input type="range" min={patronCompleto ? 40 : activo.tipo === "texto" ? 12 : 30} max={patronCompleto ? 300 : activo.tipo === "texto" ? 60 : 160}
                     value={activo.tamano} onChange={event => actualizarElemento(activo.id, { tamano: Number(event.target.value) })} />
                 </label>
-                {!patronCompleto && <div className="pf-actions">
-                  <label className="pf-field">Superficie
-                    <select value={activo.superficie} onChange={event => colocar(event.target.value, 50, 40)}>
-                      {superficies.filter(s => corte !== "sin-mangas" || s.id === "cuerpo").map(s => (
-                        <option key={s.id} value={s.id}>{s.nombre}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="pf-field">Horizontal
-                    <input type="range" min="0" max="99" value={Math.min(99, Math.round(activo.x))} onChange={event => mover(activo.id, Number(event.target.value), activo.y)} />
-                  </label>
-                  <label className="pf-field">Vertical
-                    <input type="range" min="0" max="100" value={Math.round(activo.y)} onChange={event => mover(activo.id, activo.x, Number(event.target.value))} />
-                  </label>
-                </div>}
                 <div className="pf-actions">
                   {!patronCompleto && <label className="pf-field">Rotación · {activo.rotacion || 0}°
                     <input type="range" min="-180" max="180" value={activo.rotacion || 0}

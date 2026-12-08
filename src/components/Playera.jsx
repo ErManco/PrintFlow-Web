@@ -71,7 +71,7 @@ export function CapasPlayera({ cara, elementos, activo, seleccionar, mover, mapa
 }
 
 export default function Playera({ color, elementos = sinElementos, cara = "frente", modo3D = false, activo, seleccionar, mover,
-  anguloInicial = 0, angulo: anguloControlado, cambiarAngulo, controles = false, corte, alternativa, colocarEnPrenda,
+  anguloInicial = 0, angulo: anguloControlado, cambiarAngulo, controles = false, corte, alternativa,
   seleccionarEnPrenda, moverEnPrenda, giroAutomatico = false }) {
   const [anguloInterno, setAnguloInterno] = useState(anguloInicial);
   const [nivelZoom, setNivelZoom] = useState(1);
@@ -88,23 +88,12 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
   const girando = modo3D && !sinWebGL && !falloModelo && !cargandoModelo;
   const arrastre = useRef(null);
   const [imagenes] = useState(() => new Map());
-  const [giroPausado, setGiroPausado] = useState(false);
-  const [movimientoReducido, setMovimientoReducido] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
-
   useEffect(() => {
-    if (!giroAutomatico) return;
-    const preferencia = matchMedia("(prefers-reduced-motion: reduce)");
-    const cambiarPreferencia = event => setMovimientoReducido(event.matches);
-    preferencia.addEventListener("change", cambiarPreferencia);
-    return () => preferencia.removeEventListener("change", cambiarPreferencia);
-  }, [giroAutomatico]);
-
-  useEffect(() => {
-    if (!giroAutomatico || !girando || giroPausado || movimientoReducido) return;
+    if (!giroAutomatico || !girando) return;
     let anterior;
     let frame;
     function girar(ahora) {
-      if (anterior !== undefined) {
+      if (anterior !== undefined && !arrastre.current) {
         const avance = Math.min(ahora - anterior, 50) * .018;
         setAnguloInterno(valor => (valor + avance) % 360);
       }
@@ -113,7 +102,7 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
     }
     frame = requestAnimationFrame(girar);
     return () => cancelAnimationFrame(frame);
-  }, [giroAutomatico, girando, giroPausado, movimientoReducido]);
+  }, [giroAutomatico, girando]);
 
   useEffect(() => {
     if (!requiereModelo || sinWebGL) return;
@@ -139,15 +128,10 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
 
   return (
     <div className="pf-shirt-preview">
-      <div className={`pf-shirt-scene ${girando ? "is-3d" : ""}`} data-colocando={Boolean(colocarEnPrenda)}
+      <div className={`pf-shirt-scene ${girando ? "is-3d" : ""}`}
         data-editando={Boolean(moverEnPrenda && elementos.some(capa => !esPatronCompleto(capa)))}
-        onClick={event => {
-          if (!girando || !colocarEnPrenda) return;
-          const punto = puntoDelPuntero(event);
-          if (punto) colocarEnPrenda(punto);
-        }}
         onPointerDown={event => {
-          if (!girando || colocarEnPrenda || event.button !== 0 || arrastre.current) return;
+          if (!girando || event.button !== 0 || arrastre.current) return;
           if (moverEnPrenda) {
             const punto = puntoDelPuntero(event);
             const capa = punto && capaEnPunto(elementos, punto, imagenes);
@@ -155,7 +139,6 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
             seleccionarEnPrenda(capa.id, capa.superficie);
             arrastre.current = { id: event.pointerId, capaId: capa.id, superficie: punto.superficie, dx: capa.x - punto.x, dy: capa.y - punto.y };
           } else {
-            if (giroAutomatico) setGiroPausado(true);
             arrastre.current = { id: event.pointerId, x: event.clientX, angulo };
           }
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -184,18 +167,13 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
           </div>
         )}
       </div>
-      {girando && (
+      {girando && !giroAutomatico && (
         <div className="pf-preview-controls">
-          <label className="pf-rotation">
-            Giro de la playera
-            <input type="range" min="0" max="360" value={Math.round(angulo)} onChange={event => {
-              if (giroAutomatico) setGiroPausado(true);
-              setAngulo(Number(event.target.value));
-            }} />
+          <label className={moverEnPrenda ? "pf-rotation pf-rotation-editor" : "pf-rotation"}>
+            {moverEnPrenda ? "Desliza la barra para girar la playera" : "Giro de la playera"}
+            <input type="range" min="0" max="360" value={Math.round(angulo)}
+              onChange={event => setAngulo(Number(event.target.value))} />
           </label>
-          {giroAutomatico && !movimientoReducido && <button type="button" className="pf-button" onClick={() => setGiroPausado(pausa => !pausa)}>
-            {giroPausado ? "Reanudar giro" : "Pausar giro"}
-          </button>}
           {controles && (
             <div className="pf-camera" role="group" aria-label="Encuadre de la playera">
               <button type="button" aria-label="Alejar" disabled={nivelZoom === 0} onClick={() => setNivelZoom(nivelZoom - 1)}>−</button>
