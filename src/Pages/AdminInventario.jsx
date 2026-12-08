@@ -9,7 +9,7 @@ function AdminInventario() {
   const { categorias } = useCategorias();
   const { mostrarNotificacion } = useNotificaciones();
   const [productoEditando, setProductoEditando] = useState(null);
-  const [formData, setFormData] = useState({ titulo: "", descripcion: "", categoria: "", precio: "", stock: {} });
+  const [formData, setFormData] = useState({ titulo: "", descripcion: "", tipo_tela: "", categoria: "", precio: "", stock: {} });
   const [guardando, setGuardando] = useState(false);
 
   const abrirEditor = (producto) => {
@@ -17,6 +17,7 @@ function AdminInventario() {
     setFormData({
       titulo: producto.titulo,
       descripcion: producto.descripcion || "",
+      tipo_tela: producto.tipo_tela || "",
       categoria: producto.categoria,
       precio: producto.precio,
       stock: producto.stock || { S: 0, M: 0, L: 0, XL: 0 }
@@ -39,6 +40,7 @@ function AdminInventario() {
         .update({ 
           titulo: formData.titulo,
           descripcion: formData.descripcion,
+          tipo_tela: formData.tipo_tela.trim() || null,
           precio: Number(formData.precio),
           categoria_id: categoriaId,
           stock: formData.stock 
@@ -103,7 +105,7 @@ function AdminInventario() {
                     {prod.imagen && <img src={prod.imagen} alt={prod.titulo} style={{ width: "40px", height: "40px", objectFit: "cover", borderRadius: "6px" }} />}
                     <strong>{prod.titulo}</strong>
                   </td>
-                  <td>{prod.categoria}</td>
+                  <td>{prod.categoria}{prod.tipo_tela && <small style={{ display: "block" }}>{prod.tipo_tela}</small>}</td>
                   <td>${prod.precio}</td>
                   <td>
                     <span style={{ fontWeight: "bold", color: totalStock > 0 ? "#10b981" : "#ef4444" }}>{stock.S} / {stock.M} / {stock.L} / {stock.XL}</span>
@@ -135,6 +137,9 @@ function AdminInventario() {
                 <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#374151" }}>Descripción</label>
                 <textarea rows="2" value={formData.descripcion} onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} style={{ width: "100%", padding: "0.6rem", border: "1px solid #d1d5db", borderRadius: "6px", resize: "none" }} />
               </div>
+              <label className="pf-field">Tipo de tela
+                <input type="text" value={formData.tipo_tela} onChange={e => setFormData({ ...formData, tipo_tela: e.target.value })} placeholder="Ej. 100 % algodón" />
+              </label>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                 <div className="campo">
                   <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#374151" }}>Precio (MXN)</label>

@@ -75,6 +75,7 @@ function ProductoDetalle() {
           <span style={{ background: "#e0e7ff", color: "#4f46e5", padding: "0.4rem 1rem", borderRadius: "999px", fontSize: "0.8rem", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em" }}>{producto.categoria}</span>
           
           <h1 style={{ fontSize: "2.5rem", fontWeight: "800", margin: "1rem 0 0.5rem 0", lineHeight: "1.1", color: "#111827" }}>{producto.titulo}</h1>
+          <p><strong>Tipo de tela</strong> · {producto.tipo_tela || "Sin especificar"}</p>
           
           <p style={{ fontSize: "1.8rem", color: "#4f46e5", fontWeight: "700", marginBottom: "1.5rem" }}>
             ${precio} <span style={{ fontSize: "1rem", color: "#6b7280", fontWeight: "normal" }}>MXN</span>

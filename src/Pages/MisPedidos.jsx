@@ -9,6 +9,7 @@ import MapaCliente from "../components/MapaCliente";
 import DesgloseCotizacion from "../components/DesgloseCotizacion";
 import { EnlaceDestino, modalidadesEntrega } from "../components/DestinoEnvio";
 import ResumenCompra from "../components/ResumenCompra";
+import TelasPedido from "../components/TelasPedido";
 import { supabase } from "../lib/supabase";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -203,6 +204,8 @@ function MisPedidos() {
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: "600px" }}>
             <button className="modal-close" onClick={() => setPedidoAbiertoId(null)}>×</button>
             <h2 style={{ textAlign: "center", marginBottom: "1rem" }}>Pedido #{modalAbierto.id}</h2>
+            {(modalAbierto.estado === "Cancelado" || !["cotizacion_enviada", "pagado"].includes(modalAbierto.pago_estado)) &&
+              <TelasPedido items={modalAbierto.items} />}
             {modalidad && <p>Entrega elegida · {modalidadesEntrega[modalidad]}</p>}
             {!(["cotizacion_enviada", "pagado"].includes(modalAbierto.pago_estado)) && <DesgloseCotizacion pedido={modalAbierto} />}
             {destino?.codigoPostalEnvio && ["cotizacion_enviada", "pagado"].includes(modalAbierto.pago_estado) &&

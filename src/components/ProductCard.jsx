@@ -13,6 +13,7 @@ export default function ProductCard({ producto }) {
         </div>
         <div className="pf-product-info">
           <h3>{producto.titulo}</h3>
+          {producto.tipo_tela && <p>Tela · {producto.tipo_tela}</p>}
           {producto.descripcion && <p>{producto.descripcion}</p>}
           <div className="pf-product-price">
             <strong>${precio} <small>MXN</small></strong>

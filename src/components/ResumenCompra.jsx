@@ -62,7 +62,8 @@ export default function ResumenCompra({ items = [], total, subtotal, envio, serv
         {items.length > 0 && <table>
           <thead><tr><th scope="col">Descripción</th><th scope="col">Cantidad</th><th scope="col">Importe</th></tr></thead>
           <tbody>{items.map((item, indice) => {
-            const detalles = [item.talla && `Talla ${item.talla}`, item.color].filter(Boolean);
+            const tela = item.configuracion?.tipoTela;
+            const detalles = [item.talla && `Talla ${item.talla}`, item.color, tela && `Tela: ${tela}`].filter(Boolean);
             const totalLinea = items.length === 1 && (item.es_personalizado || item.esPersonalizado)
               ? subtotal ?? (envio == null ? total : Number(String(total).replace(/^\$/, "")) - Number(envio))
               : Number(item.precio) * Number(item.cantidad);

@@ -5,6 +5,7 @@ import ChatPedido from "./ChatPedido";
 import { usePedidos } from "../context/PedidosContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
 import DesgloseCotizacion from "./DesgloseCotizacion";
+import TelasPedido from "./TelasPedido";
 import { EnlaceDestino, enlaceValido, modalidadesEntrega } from "./DestinoEnvio";
 
 const PASOS = [
@@ -127,6 +128,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
             <button type="button" aria-pressed={seccion === "chat"} onClick={() => setSeccion("chat")}>Chat con el cliente</button>
           </nav>
           <section className="pf-pedido-admin-panel" aria-label="Resumen" hidden={seccion !== "resumen"}>
+            <TelasPedido items={pedido.items} />
             <h3>Entrega</h3>
             <p>{modalidadesEntrega[preferencia] ?? "Por acordar con el cliente"}</p>
             {destino?.direccionEnvio && <p>{destino.direccionEnvio}</p>}

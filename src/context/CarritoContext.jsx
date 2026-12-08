@@ -14,7 +14,11 @@ export function CarritoProvider({ children }) {
 
   const agregarAlCarrito = (producto, talla, color) => {
     // Si es personalizado, usamos un ID distinto (ej. "custom") para no chocar
-    const itemId = `${producto.id}-${talla}-${color || "unico"}`;
+    const configuracion = producto.tipo_tela
+      ? { ...producto.configuracion, tipoTela: producto.tipo_tela }
+      : producto.configuracion || null;
+    const variante = configuracion?.tipoTela ? `-${configuracion.tipoTela}` : "";
+    const itemId = `${producto.id}-${talla}-${color || "unico"}${variante}`;
 
     setCarrito((prev) => {
       const existe = prev.find((item) => item.itemId === itemId);
@@ -38,7 +42,7 @@ export function CarritoProvider({ children }) {
      cantidad: 1,
      esPersonalizado: producto.esPersonalizado || false,
      esCotizacion: producto.esCotizacion || false, // <-- Agregar esto
-     configuracion: producto.configuracion || null,
+     configuracion,
       },
     ];
     });

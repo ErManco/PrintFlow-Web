@@ -61,7 +61,10 @@ function Carrito() {
                   <img src={item.imagen} alt={item.titulo} style={{ width: "40px", height: "40px", objectFit: "cover", borderRadius: "4px" }} />
                   <strong>{item.titulo}</strong>
                 </td>
-                <td>{item.talla} {item.color ? `| ${item.color}` : ''}</td>
+                <td>
+                  {item.talla} {item.color ? `| ${item.color}` : ""}
+                  {item.configuracion?.tipoTela && <div>Tela · {item.configuracion.tipoTela}</div>}
+                </td>
                 <td>${item.precio}</td>
                 <td>{item.cantidad}</td>
                 <td><strong>${item.precio * item.cantidad}</strong></td>

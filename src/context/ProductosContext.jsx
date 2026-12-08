@@ -23,6 +23,7 @@ function normalizarProducto(row) {
     id: row.id,
     titulo: row.titulo,
     descripcion: row.descripcion,
+    tipo_tela: row.tipo_tela,
     categoria: row.categoria?.nombre || row.categoria || "",
     categoria_id: row.categoria_id,
     precio: row.precio,
@@ -102,6 +103,7 @@ export function ProductosProvider({ children }) {
       .insert({
         titulo: nuevoProducto.titulo,
         descripcion: nuevoProducto.descripcion,
+        tipo_tela: nuevoProducto.tipo_tela?.trim() || null,
         categoria_id: categoriaId,
         precio: Number(nuevoProducto.precio) || 299,
         imagen: imagenUrl,

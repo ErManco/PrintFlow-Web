@@ -10,7 +10,7 @@ function AdminProductos() {
   const { mostrarNotificacion } = useNotificaciones();
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState({ titulo: "", descripcion: "", categoria: "", precio: "299" });
+  const [formData, setFormData] = useState({ titulo: "", descripcion: "", tipo_tela: "", categoria: "", precio: "299" });
   const [coloresData, setColoresData] = useState({});
   const [imagenGeneral, setImagenGeneral] = useState(null);
   const [guardando, setGuardando] = useState(false);
@@ -64,6 +64,7 @@ function AdminProductos() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.categoria) return mostrarNotificacion("Debes seleccionar una categoría.", "advertencia");
+    if (!formData.tipo_tela.trim()) return mostrarNotificacion("Indica el tipo de tela de la playera.", "advertencia");
     const coloresKeys = Object.keys(coloresData);
     if (coloresKeys.length === 0 && !imagenGeneral) return mostrarNotificacion("Debes subir una imagen general o al menos un color.", "advertencia");
     if (coloresKeys.some((hex) => !coloresData[hex])) return mostrarNotificacion("Asegúrate de subir una imagen para cada color agregado.", "advertencia");
@@ -117,6 +118,9 @@ function AdminProductos() {
                 <button type="button" onClick={() => setModalCategoria(true)} style={{ marginTop: "0.3rem", width: "40px", background: "#e0e7ff", color: "#4f46e5", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer", fontSize: "1.2rem" }}>+</button>
               </div>
             </div>
+            <label className="pf-field" style={{ gridColumn: "1 / -1" }}>Tipo de tela
+              <input type="text" required value={formData.tipo_tela} onChange={e => setFormData({ ...formData, tipo_tela: e.target.value })} placeholder="Ej. 100 % algodón" />
+            </label>
             <div className="campo" style={{ gridColumn: "1 / -1", margin: 0 }}>
               <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#374151" }}>Descripción</label>
               <textarea rows="2" required value={formData.descripcion} onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} placeholder="Describe el diseño..." style={{ padding: "0.6rem", border: "1px solid #d1d5db", borderRadius: "6px", width: "100%", marginTop: "0.3rem", resize: "none" }} />

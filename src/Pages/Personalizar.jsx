@@ -16,13 +16,14 @@ const claveBorrador = "printflow-borrador";
 let borradorTemporal;
 
 const recorrido = [
-  ["color", "Color"], ["diseno", "Diseño"], ["vista", "Vista 3D"], ["cotizacion", "Cotización"],
+  ["color", "Prenda"], ["diseno", "Diseño"], ["vista", "Vista 3D"], ["cotizacion", "Cotización"],
 ];
 const colores = [
   ["Blanco", "#ffffff"], ["Negro", "#222333"], ["Lavanda", "#b4a5ef"],
   ["Menta", "#a9d7bf"], ["Arena", "#e8caa3"], ["Azul cielo", "#9fd6eb"],
 ];
 const tallas = ["S", "M", "L", "XL"];
+const telas = ["Algodón", "Poliéster", "Mezcla de algodón y poliéster"];
 const coloresEstampa = { color: "#6335b9", colorSecundario: "#fff0b5" };
 const bibliotecas = { figura: figuras, patron: patrones };
 
@@ -59,6 +60,7 @@ export default function Personalizar() {
     cortes.find(([id]) => id === borrador.corte)?.[0] ?? cortes[0][0]
   );
   const [zona, setZona] = useState("cuerpo");
+  const [tipoTela, setTipoTela] = useState(() => telas.includes(borrador.tipoTela) ? borrador.tipoTela : "");
   const [talla, setTalla] = useState(borrador.talla || "M");
   const [cantidad, setCantidad] = useState(borrador.cantidad || 1);
   const [codigoPostal, setCodigoPostal] = useState(borrador.codigoPostal || "");
@@ -92,7 +94,7 @@ export default function Personalizar() {
 
   useEffect(() => {
     if (enviado) return;
-    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion, entrega };
+    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte, tipoTela, codigoPostal, ubicacion, direccion, entrega };
     const temporizador = window.setTimeout(() => {
       try {
         sessionStorage.setItem(claveBorrador, JSON.stringify(borradorTemporal));
@@ -101,7 +103,7 @@ export default function Personalizar() {
       }
     }, 400);
     return () => window.clearTimeout(temporizador);
-  }, [colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion, entrega, enviado]);
+  }, [colorPlayera, elementos, talla, cantidad, corte, tipoTela, codigoPostal, ubicacion, direccion, entrega, enviado]);
 
   useEffect(() => {
     if (!enfocarTexto.current || !textoRef.current) return;
@@ -236,17 +238,17 @@ export default function Personalizar() {
   async function solicitarCotizacion(event) {
     event.preventDefault();
     if (!tieneDiseno || cargando || leyendoImagen || solicitudActiva.current) return;
-    if (!entrega) return;
+    if (!entrega || !telas.includes(tipoTela)) return;
     const enlace = entrega === "envio" && ubicacion ? enlaceValido(ubicacion) : null;
     if (entrega === "envio" && ubicacion && !enlace) {
       mostrarNotificacion("Pega un enlace válido de Google Maps o deja vacío el enlace de entrega.", "advertencia");
       return;
     }
-    const configuracion = { colorPlayera, corte, elementos: capas.filter(conContenido), modalidadEntrega: entrega,
+    const configuracion = { colorPlayera, corte, tipoTela, elementos: capas.filter(conContenido), modalidadEntrega: entrega,
       ...(entrega === "envio" && { codigoPostalEnvio: codigoPostal, ubicacionEnvio: enlace || undefined, direccionEnvio: direccion.trim() || undefined }) };
     if (!user) {
       try {
-        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion, entrega }));
+        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte, tipoTela, codigoPostal, ubicacion, direccion, entrega }));
         navigate("/login", { state: { volverAlEditor: true } });
       } catch {
         mostrarNotificacion("El borrador supera el espacio disponible. Reduce el tamaño de las imágenes antes de iniciar sesión.", "advertencia");
@@ -321,7 +323,7 @@ export default function Personalizar() {
             <button type="button" aria-current={pasoActivo === paso ? "step" : undefined} onClick={() => irAPaso(paso)}>
               <span className="pf-editor-step-number" aria-hidden="true">{indice + 1}</span>
               <span><strong>{nombre}</strong><small>{{
-                color: "Escoge modelo y color", diseno: "Añade texto, imágenes o patrones",
+                color: "Escoge modelo, tela y color", diseno: "Añade texto, imágenes o patrones",
                 vista: "Gira y revisa el resultado", cotizacion: "Indica talla, cantidad y destino",
               }[paso]}</small></span>
             </button>
@@ -358,13 +360,19 @@ export default function Personalizar() {
         </section>
         <form className="pf-tools" onSubmit={solicitarCotizacion}>
           <fieldset ref={colorRef} tabIndex={-1} data-sugerido={pasoActivo === "color"} disabled={enviando}>
-            <legend>1. Modelo y color</legend>
+            <legend>1. Modelo, tela y color</legend>
             <div className="pf-actions pf-cut-options" role="group" aria-label="Modelo de camiseta">
               {cortes.map(([id, texto]) => (
                 <button className="pf-button" key={id} type="button" aria-pressed={id === corte} onClick={() => cambiarCorte(id)}>{texto}</button>
               ))}
             </div>
             {corte === "sin-mangas" && elementos.length > capas.length && <small>Las capas de manga se guardan en el borrador para cuando vuelvas a manga corta.</small>}
+            <label className="pf-field">Tipo de tela
+              <select required value={tipoTela} onChange={event => setTipoTela(event.target.value)}>
+                <option value="" disabled>Selecciona una tela</option>
+                {telas.map(tela => <option key={tela}>{tela}</option>)}
+              </select>
+            </label>
             <p className="pf-swatch-caption">Color actual <strong>{nombreColor}</strong></p>
             <div className="pf-swatches">
               {colores.map(([nombre, hex]) => (
@@ -508,6 +516,7 @@ export default function Personalizar() {
           </fieldset>
           <fieldset ref={cotizacionRef} tabIndex={-1} data-sugerido={pasoActivo === "cotizacion"} disabled={enviando}>
             <legend>4. Solicita tu cotización</legend>
+            {tipoTela && <p>Tela solicitada · {tipoTela}</p>}
             <div className="pf-actions">
               <label className="pf-field">Talla
                 <select value={talla} onChange={event => setTalla(event.target.value)}>
