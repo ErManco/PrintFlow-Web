@@ -35,13 +35,6 @@
 .pf-factura-marca { color: #3e36af; font-weight: 750; }
 .pf-button.pf-primary:hover { background: #4330ba; }
 .pf-button:disabled { opacity: .58; cursor: not-allowed; }
-.pf-hero { display: grid; }
-.pf-hero-copy { align-self: center; }
-.pf-hero-copy h1 { margin-top: .75rem; font-size: clamp(3rem, 7vw, 6rem); }
-.pf-hero-copy h1 em { font-style: normal; }
-.pf-hero-copy p { max-width: 37ch; margin: 1rem 0 1.55rem; font-size: 1.04rem; }
-.pf-kicker { color: #4936a9; font-size: .9rem; font-weight: 650; }
-.pf-hero-art { display: grid; place-items: center; align-content: center; min-width: 0; }
 .pf-home-steps, .pf-featured { margin-top: clamp(2rem, 6vw, 4rem); }
 .pf-home-steps ol { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-top: 1rem; counter-reset: paso; }
 .pf-home-steps li { display: flex; align-items: flex-start; gap: .7rem; border: 1px solid var(--pf-border); padding: 1rem; border-radius: .9rem; counter-increment: paso; }
@@ -254,112 +247,72 @@ body::before {
 }
 .pf-site-header .btn-primary { display: inline-flex; align-items: center; min-height: 40px; }
 #root > footer { background: #fff5f4ed; border-top-color: #54356625; }
+.pf-home { max-width: 1340px; }
 .pf-hero {
-  grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
-  background: transparent;
-  overflow: visible;
-  gap: clamp(1rem, 4vw, 3rem);
-  align-items: center;
-}
-.pf-hero-copy { padding: clamp(.5rem, 2.8vw, 2rem) 0; }
-.pf-home .pf-hero { row-gap: clamp(1rem, 2vw, 1.65rem); }
-.pf-home .pf-hero-copy { padding-block: .65rem; }
-.pf-home .pf-hero-copy h1 { font-size: clamp(2.85rem, 6.4vw, 5.5rem); }
-.pf-hero-logo { display: flex; align-items: center; gap: clamp(.4rem, 1vw, .8rem); width: fit-content; }
-.pf-hero-logo img { display: block; object-fit: contain; }
-.pf-hero-logo-icono { width: clamp(3rem, 5vw, 4.4rem); height: auto; }
-.pf-hero-logo-texto { width: clamp(8.5rem, 14vw, 12.5rem); height: auto; }
-.pf-home-scroll { grid-column: 1 / -1; display: grid; justify-items: center; justify-self: center; gap: .2rem; color: #642558; text-decoration: none; }
-.pf-home-scroll span {
-  padding: .45rem .9rem; border: 1px solid #c8a9d9; border-radius: 999px;
-  background: #f4e7fd; box-shadow: 2px 3px 0 #673e8f25; font-size: .92rem; font-weight: 750;
-}
-.pf-home-scroll:hover span { background: #ead5fa; }
-.pf-home-scroll svg { width: 76px; height: 54px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.pf-home-scroll-line { stroke-dasharray: 4 5; }
-.pf-home-steps #como-funciona { scroll-margin-top: 7rem; }
-.pf-home .pf-home-steps { margin-top: .75rem; }
-.pf-hero-copy h1 em { position: relative; display: inline-block; color: #941c61; }
-.pf-hero-copy h1 em::after {
-  content: "";
-  position: absolute;
-  inset: auto 2% 0;
-  z-index: -1;
-  height: .18em;
-  border-radius: 48% 26% 42% 31%;
-  background: #ffd873;
-  transform: rotate(-2deg);
-  transform-origin: left;
-}
-.pf-hero-art {
   position: relative;
   isolation: isolate;
-  margin: 0;
-  background: transparent;
-  padding: 1rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: center;
+  gap: clamp(1.35rem, 4vw, 4rem);
+  overflow: hidden;
+  padding: clamp(1.6rem, 5vw, 4.75rem);
+  border-radius: clamp(1.1rem, 3vw, 2.25rem);
+  color: #fffafa;
+  background: radial-gradient(ellipse at 90% 100%, #422465, transparent 55%), #221934;
 }
-.pf-hero-art::before {
+.pf-hero::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 7% 7% 13%;
-  border-radius: 55% 43% 52% 36% / 45% 44% 55% 52%;
-  background: linear-gradient(145deg, #ffd3e5b0, #ead9ffa3 58%, #adeaf1bd);
-  transform: rotate(-10deg);
+  inset: 0;
+  background: linear-gradient(128deg, transparent 63%, #be69c018 63% 75%, #f29f9325 75% 77%, transparent 77%);
+  pointer-events: none;
 }
-.pf-hero-art .pf-shirt-preview { max-width: 425px; }
-.pf-hero-art figcaption { margin-top: .65rem; font-size: .85rem; font-weight: 650; text-align: center; color: #342145; }
-.pf-art-spark { position: absolute; pointer-events: none; line-height: 1; }
-.pf-art-spark-top { top: 9%; right: 13%; font-size: clamp(2rem, 6vw, 4.5rem); color: #902d78; }
-.pf-art-spark-side { top: 55%; left: 12%; font-size: clamp(1.5rem, 4vw, 2.6rem); color: #326b7e; }
-.pf-mindmap { isolation: isolate; max-width: 32rem; text-align: center; }
-.pf-mindmap #pf-map-start {
-  display: inline-block;
-  margin: 0;
-  padding: .32rem .85rem;
-  color: #422951;
-  background: #fbeca4;
-  border-radius: 37% 57% 36% 46% / 35% 45% 51% 55%;
-  font-weight: 750;
-  transform: rotate(-2deg);
-}
-.pf-hero-actions {
+.pf-hero-copy h1 { max-width: 12ch; margin: 0; font-size: clamp(2.1rem, 5vw, 4.65rem); line-height: 1.02; }
+.pf-hero-copy h1 em { display: block; color: #f4aadb; font-style: normal; }
+.pf-hero-copy > p { max-width: 43ch; margin: .95rem 0 1.15rem; color: #f4e8f8; font-size: clamp(.97rem, 1.5vw, 1.14rem); }
+.pf-hero-art {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(.7rem, 2.1vw, 1.45rem);
-  padding: 0 .3rem .3rem;
+  place-items: center;
+  min-width: 0;
+  padding: clamp(.8rem, 3vw, 1.9rem);
+  border-radius: 30% 42% 24% 35% / 30% 25% 29% 33%;
+  background: radial-gradient(ellipse at 56% 50%, #fff9ed 30%, transparent 74%),
+    linear-gradient(138deg, #ffbfde, #efe4ff 52%, #a8e5eb 83%, #ffe0a6);
+  box-shadow: 0 16px 38px #150c2d52, inset 0 0 0 1px #fff8;
 }
-.pf-guided-action { display: grid; grid-template-rows: 3rem 1fr; --cue: #66295a; --note: #ffdaeb; --note-edge: #bf638e; --slant: -2deg; }
-.pf-guided-action:nth-child(2) { --cue: #184f63; --note: #c5eef4; --note-edge: #5296a8; --slant: 2deg; }
-.pf-map-arrow {
-  width: 70%;
-  height: 100%;
-  justify-self: end;
-  overflow: visible;
-  color: var(--cue);
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2.2;
+.pf-hero-logo { display: block; width: min(100%, 380px); height: auto; }
+.pf-art-spark { position: absolute; line-height: 1; pointer-events: none; }
+.pf-art-spark-top { top: 8%; right: 7%; color: #9b3177; font-size: clamp(1.4rem, 3.4vw, 3rem); }
+.pf-art-spark-side { bottom: 12%; left: 8%; color: #326b7e; font-size: clamp(1.1rem, 2.9vw, 2.45rem); }
+.pf-home-scroll {
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 48px;
+  color: #ffe4a2; font-size: .96rem; font-weight: 750; text-decoration: none;
 }
-.pf-guided-action:nth-child(2) .pf-map-arrow { justify-self: start; }
-.pf-map-link {
-  display: grid;
-  place-content: center;
-  gap: .2rem;
-  min-height: 5.6rem;
-  padding: .7rem .45rem;
-  color: var(--cue);
-  background: var(--note);
-  border: 1px solid var(--note-edge);
-  border-radius: .8rem 1rem 1.15rem .9rem;
-  box-shadow: .23rem .28rem 0 color-mix(in srgb, var(--note-edge), transparent 45%);
-  transform: rotate(var(--slant));
+.pf-home-scroll:hover span { text-decoration: underline; text-underline-offset: .22em; }
+.pf-home-scroll:focus-visible { outline-color: #ffe4a2; }
+.pf-home-scroll svg { width: 55px; height: 45px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.pf-home-scroll-line { stroke-dasharray: 4 5; }
+.pf-home-opciones { margin-top: clamp(1.75rem, 4vw, 3.5rem); }
+.pf-home-opciones h2 { margin-bottom: .9rem; scroll-margin-top: 7rem; }
+.pf-home-opciones-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.85rem, 2vw, 1.35rem); }
+.pf-home-opcion {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .72fr); align-items: center;
+  gap: .7rem; min-height: clamp(12rem, 20vw, 16rem); padding: clamp(.95rem, 2.4vw, 1.6rem);
+  border: 1px solid #d9c4ee; border-radius: 1.2rem; background: linear-gradient(140deg, #fbf2ff, #eadcff);
 }
-.pf-action-cue { font-size: .78rem; font-weight: 650; line-height: 1.25; }
-.pf-map-link strong { font-size: clamp(.98rem, 2vw, 1.25rem); }
-.pf-map-link:focus-visible { outline-offset: 5px; }
+.pf-home-opcion h3 { font-size: clamp(1.25rem, 2.5vw, 1.8rem); line-height: 1.16; letter-spacing: -.025em; }
+.pf-home-opcion p { margin: .5rem 0 .9rem; color: #4a405e; }
+.pf-home-opcion .pf-button { text-align: center; text-decoration: none; }
+.pf-home-opcion .pf-shirt-preview { width: 100%; max-width: 210px; }
+.pf-home-opcion-catalogo { border-color: #acd5d7; background: linear-gradient(135deg, #f3fcfa, #d5f0f2); }
+.pf-home-opcion-catalogo .pf-button { border-color: #8ab6c6; color: #174b60; }
+.pf-home-opcion-catalogo:not(:has(.pf-home-catalogo-vista)) { grid-template-columns: minmax(0, 1fr); }
+.pf-home-catalogo-vista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .32rem; }
+.pf-home-catalogo-vista[data-imagenes="1"] { grid-template-columns: 1fr; }
+.pf-home-catalogo-vista img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: #fff9; border-radius: .6rem; }
 .pf-home-steps ol { gap: 1rem; }
 .pf-home-steps li { background: #ffdeeb; border-color: #db9ab8; box-shadow: 3px 4px 0 #d681ab35; }
 .pf-home-steps li:nth-child(2) { background: #dcf4ed; border-color: #99c8ba; box-shadow: 3px 4px 0 #789e9235; }
@@ -480,43 +433,35 @@ body::before {
 .pf-cart-total { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; padding: 1rem; border-radius: .8rem; background: #f7f0ff; }
 @media (max-width: 750px) {
   .pf-hero { grid-template-columns: minmax(0, 1fr); }
-  .pf-hero-copy { justify-self: center; width: min(100%, 32rem); }
-  .pf-hero-art .pf-shirt-preview { max-width: 320px; }
-  .pf-hero-art::before { inset-inline: 13%; }
-  .pf-map-arrow { width: 86%; }
+  .pf-hero-art { justify-self: center; width: min(100%, 275px); }
+  .pf-home-opciones-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 355px) {
+  .pf-home-opcion { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.pf-home) { scroll-behavior: smooth; }
   .pf-home-scroll-line { animation: pf-home-scroll-ink .9s linear 5; }
   .pf-home-scroll-tip { animation: pf-home-scroll-point .9s ease-in-out 5; }
   #root main > :is(.catalog-header, .pf-page-heading, .pf-home-steps, .pf-featured),
-  .pf-admin-sidebar, .pf-hero-art, .pf-hero-copy > :is(h1, p), .pf-map-link,
+  .pf-admin-sidebar, .pf-hero-art, .pf-hero-copy > :is(h1, p),
   .pf-home-steps li, .pf-editor-steps, .pf-catalog-filters {
     animation: pf-appear .62s ease-out both;
   }
   .pf-home-steps li:nth-child(2) { animation-delay: .08s; }
   .pf-home-steps li:nth-child(3) { animation-delay: .16s; }
   .pf-hero-art { animation-delay: .13s; }
-  .pf-guided-action:nth-child(2) .pf-map-link { animation-delay: .16s; }
-  .pf-map-arrow path {
-    stroke-dasharray: 100;
-    animation: pf-ink-trace .85s .12s ease-out both, pf-ink-dashes 1ms .97s both;
-  }
-  .pf-hero-copy h1 em::after { animation: pf-underline .65s .25s ease-out both; }
   .pf-catalog-intro h1 em::after, .pf-editor-title em::after { animation: pf-underline .65s .17s ease-out both; }
   .pf-art-spark { animation: pf-spark 1.5s .3s ease-in-out 3 alternate; }
   .pf-art-spark-side { animation-delay: .65s; }
-  .pf-map-link, .pf-page :is(.pf-button, .product-card), .pf-order-filters button, .pf-admin-sidebar a {
+  .pf-page :is(.pf-button, .product-card), .pf-order-filters button, .pf-admin-sidebar a {
     transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
   }
-  .pf-map-link:hover { transform: rotate(0) translateY(-4px); box-shadow: .27rem .5rem 0 color-mix(in srgb, var(--note-edge), transparent 45%); }
   .pf-page :is(.pf-button, .product-card):hover { transform: translateY(-3px); }
   .pf-admin-sidebar a:hover { transform: translateX(3px); }
 }
 @keyframes pf-home-scroll-ink { to { stroke-dashoffset: -9; } }
 @keyframes pf-home-scroll-point { 50% { transform: translateY(3px); } }
 @keyframes pf-appear { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pf-ink-trace { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-@keyframes pf-ink-dashes { to { stroke-dasharray: 5 3; } }
 @keyframes pf-underline { from { transform: rotate(-2deg) scaleX(0); } to { transform: rotate(-2deg) scaleX(1); } }
 @keyframes pf-spark { to { transform: translateY(-7px) rotate(12deg) scale(1.12); } }

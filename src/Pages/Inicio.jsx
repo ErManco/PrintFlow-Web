@@ -3,8 +3,6 @@ import { useProductos } from "../context/ProductosContext";
 import ProductCard from "../components/ProductCard";
 import Playera from "../components/Playera";
 import logoPrintFlow from "../assets/LogoPrintFlow.png";
-import logoIcono from "../assets/LogoPrintFlow3.png";
-import logoTexto from "../assets/LogoPrintFlow2.png";
 import "./PrintFlow.css";
 
 const muestra = [
@@ -15,55 +13,54 @@ const pasos = [
   ["Agrega tu diseño", "Sube una imagen o agrega texto. Revisa el frente y la espalda en 3D."],
   ["Pide una cotización", "Indica la talla y la cantidad. Consulta la respuesta en Mis pedidos."],
 ];
-const caminos = [
-  ["design", "Crea tu diseño aquí", "/personalizar", "Personalizar", "M93 2C91 22 58 17 54 43m-7-11 7 11 12-7"],
-  ["catalog", "Revisa nuestro catálogo aquí", "/catalogo", "Ver catálogo", "M7 2C10 23 42 16 46 43m-12-7 12 7 7-11"],
-];
-
 export default function Inicio() {
   const { productos } = useProductos();
   const destacados = productos.slice(0, 3);
+  const vistaCatalogo = productos.filter(producto => producto.imagen).slice(0, 2);
 
   return (
     <main className="pf-page pf-home">
       <section className="pf-hero" aria-labelledby="pf-home-title">
         <div className="pf-hero-copy">
-          <div className="pf-hero-logo">
-            <img className="pf-hero-logo-icono" src={logoIcono} alt="" width="227" height="182" />
-            <img className="pf-hero-logo-texto" src={logoTexto} alt="PrintFlow" width="396" height="102" />
-          </div>
-          <h1 id="pf-home-title">Tu diseño.<br /><em>Tu playera.</em></h1>
-          <p>Somos PrintFlow y hacemos playeras estampadas. Elige un diseño de nuestro catálogo o crea el tuyo con texto e imágenes y revísalo en 3D antes de cotizar.</p>
-          <nav className="pf-mindmap" aria-labelledby="pf-map-start">
-            <p id="pf-map-start">¿Por dónde quieres empezar?</p>
-            <div className="pf-hero-actions">
-              {caminos.map(([id, mensaje, destino, accion, flecha]) => (
-                <div key={id} className="pf-guided-action">
-                  <svg className="pf-map-arrow" viewBox="0 0 100 46" aria-hidden="true" focusable="false">
-                    <path d={flecha} pathLength="100" />
-                  </svg>
-                  <Link to={destino} aria-describedby={`pf-cue-${id}`} className="pf-map-link">
-                    <span className="pf-action-cue" id={`pf-cue-${id}`}>{mensaje}</span>
-                    <strong>{accion} <span aria-hidden="true">↗</span></strong>
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </nav>
+          <h1 id="pf-home-title">Impresión de playeras <em>en Cancún.</em></h1>
+          <p>En PrintFlow estampamos tus ideas en playeras personalizadas. También puedes elegir uno de los diseños listos para pedir en nuestro catálogo.</p>
+          <a href="#explorar-printflow" className="pf-home-scroll">
+            <svg viewBox="0 0 64 52" aria-hidden="true" focusable="false">
+              <path className="pf-home-scroll-line" d="M13 5C1 18 22 29 34 18C44 8 21 6 25 26C28 36 43 35 44 47" />
+              <path className="pf-home-scroll-tip" d="m33 39 11 9 8-12" />
+            </svg>
+            <span>Desliza para explorar</span>
+          </a>
         </div>
-        <figure className="pf-hero-art">
+        <div className="pf-hero-art">
           <span className="pf-art-spark pf-art-spark-top" aria-hidden="true">✧</span>
           <span className="pf-art-spark pf-art-spark-side" aria-hidden="true">✦</span>
-          <Playera color="#dcd2f5" elementos={muestra} modo3D corte="oversize" anguloInicial={348} giroAutomatico />
-          <figcaption>Arrastra la playera para girarla</figcaption>
-        </figure>
-        <a href="#como-funciona" className="pf-home-scroll">
-          <span>Descubre cómo funciona</span>
-          <svg viewBox="0 0 94 68" aria-hidden="true" focusable="false">
-            <path className="pf-home-scroll-line" d="M46 3C17 12 19 32 44 31C69 30 70 14 53 17C39 19 37 37 46 57" />
-            <path className="pf-home-scroll-tip" d="m33 49 14 12 9-15" />
-          </svg>
-        </a>
+          <img className="pf-hero-logo" src={logoPrintFlow} alt="PrintFlow · Diseña, pide, recibe" width="528" height="397" />
+        </div>
+      </section>
+
+      <section className="pf-home-opciones" aria-labelledby="explorar-printflow">
+        <h2 id="explorar-printflow" tabIndex={-1}>¿Por dónde quieres empezar?</h2>
+        <div className="pf-home-opciones-grid">
+          <article className="pf-home-opcion pf-home-opcion-diseno">
+            <div className="pf-home-opcion-copy">
+              <h3>Personaliza tu playera</h3>
+              <p>Agrega texto o imágenes y gira la playera para revisar tu diseño en 3D.</p>
+              <Link className="pf-button pf-primary" to="/personalizar">Abrir el editor <span aria-hidden="true">↗</span></Link>
+            </div>
+            <Playera color="#dcd2f5" elementos={muestra} modo3D corte="oversize" anguloInicial={348} giroAutomatico />
+          </article>
+          <article className="pf-home-opcion pf-home-opcion-catalogo">
+            <div className="pf-home-opcion-copy">
+              <h3>¿O prefieres ver nuestros diseños?</h3>
+              <p>Explora las playeras estampadas listas para pedir.</p>
+              <Link className="pf-button" to="/catalogo">Ver catálogo <span aria-hidden="true">↗</span></Link>
+            </div>
+            {vistaCatalogo.length > 0 && <div className="pf-home-catalogo-vista" data-imagenes={vistaCatalogo.length}>
+              {vistaCatalogo.map(producto => <img key={producto.id} src={producto.imagen} alt="" loading="lazy" />)}
+            </div>}
+          </article>
+        </div>
       </section>
 
       <section className="pf-home-steps" aria-labelledby="como-funciona">
