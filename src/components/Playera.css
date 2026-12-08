@@ -14,7 +14,8 @@
 .pf-shirt-espalda .pf-shirt-neck { height: 6%; }
 .pf-shirt-print { container-type: inline-size; }
 .pf-shirt-layer { position: absolute; transform: translate(-50%, -50%); border: 1px solid transparent; padding: 2px; background: transparent; font-weight: bold; line-height: 1.15; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 45%; user-select: none; }
-.pf-shirt-layer img { display: block; max-width: 43cqw; max-height: 42cqw; object-fit: contain; pointer-events: none; }
+.pf-layer-art { display: block; }
+.pf-shirt-layer :is(img, canvas) { display: block; max-width: 43cqw; max-height: 42cqw; height: auto; object-fit: contain; pointer-events: none; }
 button.pf-shirt-layer { cursor: grab; touch-action: none; }
 button.pf-shirt-layer[aria-pressed="true"] { border: 1px dashed #6455ff; }
 .pf-rotation { display: grid; justify-items: center; gap: .25rem; font-size: .85rem; }

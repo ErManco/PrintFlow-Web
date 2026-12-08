@@ -5,6 +5,8 @@ import { useNotificaciones } from "../context/NotificacionesContext";
 import { usePedidos } from "../context/PedidosContext";
 import { supabase } from "../lib/supabase";
 import Playera from "../components/Playera";
+import Estampa from "../components/Estampa";
+import { figuras, nombreDeCapa, patrones } from "../components/estampados";
 import "./PrintFlow.css";
 
 const claveBorrador = "printflow-borrador";
@@ -18,9 +20,17 @@ const colores = [
   ["Menta", "#a9d7bf"], ["Arena", "#e8caa3"],
 ];
 const tallas = ["S", "M", "L", "XL"];
+const coloresEstampa = { color: "#6335b9", colorSecundario: "#fff0b5" };
+const bibliotecas = { figura: figuras, patron: patrones };
 
 function anguloDelLado(lado) {
   return lado === "espalda" ? 180 : 0;
+}
+
+function colorInicialDeTexto(colorPlayera) {
+  const hex = /^#[0-9a-f]{6}$/i.test(colorPlayera) ? Number.parseInt(colorPlayera.slice(1), 16) : 0xffffff;
+  const brillo = (hex >> 16) * .299 + ((hex >> 8) & 255) * .587 + (hex & 255) * .114;
+  return brillo > 135 ? "#24243f" : "#ffffff";
 }
 
 function leerBorrador() {
@@ -45,6 +55,8 @@ export default function Personalizar() {
   const [cantidad, setCantidad] = useState(borrador.cantidad || 1);
   const [idActivo, setIdActivo] = useState(null);
   const [angulo, setAngulo] = useState(() => anguloDelLado(borrador.cara));
+  const [vistaPlana, setVistaPlana] = useState(false);
+  const [biblioteca, setBiblioteca] = useState(null);
   const [pasoActivo, setPasoActivo] = useState(() => borrador.elementos?.length ? "diseno" : "color");
   const colorRef = useRef(null);
   const disenoRef = useRef(null);
@@ -57,7 +69,9 @@ export default function Personalizar() {
   const solicitudActiva = useRef(false);
   const capas = elementos.filter(el => (el.vista || "frente") === cara);
   const activo = capas.find(el => el.id === idActivo);
-  const tieneDiseno = elementos.some(el => el.tipo === "imagen" || el.contenido.trim());
+  const conContenido = el => el.tipo !== "texto" || Boolean(el.contenido.trim());
+  const tieneDiseno = elementos.some(conContenido);
+  const nivelActivo = capas.indexOf(activo);
 
   useEffect(() => {
     if (enviado) return;
@@ -75,8 +89,8 @@ export default function Personalizar() {
   const guia = {
     color: "Elige el color de la playera. Verás el cambio en el avatar al instante.",
     diseno: activo
-      ? "Ajusta el tamaño y la posición con los controles. Los cambios se ven en el avatar."
-      : "Elige Frente o Espalda y escribe un texto o sube una imagen.",
+      ? vistaPlana ? "Arrastra la capa en el lienzo o ajusta sus propiedades en el panel." : "Ajusta la capa con los controles o abre el lienzo 2D para arrastrarla."
+      : "Elige Frente o Espalda y añade texto, imágenes, figuras o estampados.",
     vista: "Gira el avatar con el deslizador o arrástralo para revisar tu diseño desde cualquier ángulo.",
     cotizacion: "Elige la talla y la cantidad para solicitar tu cotización.",
   }[pasoActivo];
@@ -85,6 +99,7 @@ export default function Personalizar() {
     const destino = { color: colorRef, diseno: disenoRef, vista: vistaRef, cotizacion: cotizacionRef }[paso].current;
     setPasoActivo(paso);
     if (paso === "diseno") setAngulo(anguloDelLado(cara));
+    if (paso === "vista") setVistaPlana(false);
     destino?.focus({ preventScroll: true });
     destino?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
@@ -108,7 +123,26 @@ export default function Personalizar() {
   function agregarElemento(datos) {
     const id = crypto.randomUUID();
     setElementos(prev => [...prev, { id, vista: cara, x: 50, y: 40, ...datos }]);
+    setCara(cara);
     seleccionarElemento(id);
+  }
+
+  function duplicarCapa() {
+    const { id, ...copia } = activo;
+    agregarElemento({ ...copia, x: Math.min(70, copia.x + 4), y: Math.min(84, copia.y + 4) });
+  }
+
+  function moverCapa(pasos) {
+    const destino = capas[nivelActivo + pasos];
+    if (!destino) return;
+    setElementos(prev => {
+      const siguiente = [...prev];
+      const origen = prev.findIndex(el => el.id === activo.id);
+      const objetivo = prev.findIndex(el => el.id === destino.id);
+      [siguiente[origen], siguiente[objetivo]] = [siguiente[objetivo], siguiente[origen]];
+      return siguiente;
+    });
+    enfocarEstampado();
   }
 
   function agregarImagen(event) {
@@ -159,7 +193,7 @@ export default function Personalizar() {
   async function solicitarCotizacion(event) {
     event.preventDefault();
     if (!tieneDiseno || cargando || leyendoImagen || solicitudActiva.current) return;
-    const configuracion = { colorPlayera, elementos: elementos.filter(el => el.tipo === "imagen" || el.contenido.trim()) };
+    const configuracion = { colorPlayera, elementos: elementos.filter(conContenido) };
     if (!user) {
       try {
         sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, cara }));
@@ -239,20 +273,24 @@ export default function Personalizar() {
         ))}
       </ol>
       <div className="pf-studio">
-        <section className="pf-workspace" ref={vistaRef} tabIndex={-1} aria-label="Vista previa de la playera">
+        <section className="pf-workspace" ref={vistaRef} tabIndex={-1} data-sugerido={pasoActivo === "vista"} aria-label="Vista previa de la playera">
           <div className="pf-workspace-bar">
-            <div className="pf-segment" aria-label="Lado de la playera">
+            <div className="pf-segment" role="group" aria-label="Lado para editar">
               {["frente", "espalda"].map(lado => (
-                <button type="button" key={lado} aria-pressed={angulo === anguloDelLado(lado) || (lado === "frente" && angulo === 360)} onClick={() => elegirCara(lado)}>
+                <button type="button" key={lado} aria-pressed={cara === lado} onClick={() => elegirCara(lado)}>
                   {lado === "frente" ? "Frente" : "Espalda"}
                 </button>
               ))}
+            </div>
+            <div className="pf-segment pf-view-switch" role="group" aria-label="Tipo de vista">
+              <button type="button" aria-pressed={!vistaPlana} onClick={() => setVistaPlana(false)}>Avatar 3D</button>
+              <button type="button" aria-pressed={vistaPlana} onClick={() => { setVistaPlana(true); setPasoActivo("diseno"); }}>Lienzo 2D</button>
             </div>
             <button type="button" className="pf-edit-preview" onClick={() => irAPaso(
               pasoActivo === "vista" && tieneDiseno ? "cotizacion" : "diseno"
             )}>{pasoActivo === "vista" && tieneDiseno ? "Continuar a cotización" : "Editar estampado"}</button>
           </div>
-          <Playera color={colorPlayera} elementos={elementos} cara={cara} modo3D angulo={angulo}
+          <Playera color={colorPlayera} elementos={elementos} cara={cara} modo3D={!vistaPlana} angulo={angulo}
             cambiarAngulo={setAngulo} activo={idActivo} seleccionar={seleccionarElemento} mover={mover} />
           <div className="pf-tip" role="status">
             <span aria-hidden="true">✦</span>
@@ -276,24 +314,43 @@ export default function Personalizar() {
           <fieldset ref={disenoRef} tabIndex={-1} data-sugerido={pasoActivo === "diseno"} disabled={enviando || leyendoImagen}>
             <legend>2. Personaliza el {cara === "frente" ? "frente" : "reverso"}</legend>
             <div className="pf-actions">
-              <button type="button" className="pf-button pf-action-primary" onClick={() => {
-                const [r, g, b] = colorPlayera.slice(1).match(/../g).map(channel => parseInt(channel, 16));
-                const color = (r * .299 + g * .587 + b * .114) > 135 ? "#24243f" : "#ffffff";
-                agregarElemento({ tipo: "texto", contenido: "Tu texto", color, tamano: 32, fuente: "Arial" });
-              }}>Escribir texto</button>
+              <button type="button" className="pf-button pf-action-primary" onClick={() => agregarElemento({
+                tipo: "texto", contenido: "Tu texto", color: colorInicialDeTexto(colorPlayera), tamano: 32, fuente: "Arial",
+              })}>Escribir texto</button>
               <label className="pf-button pf-upload pf-action-image">
                 <input type="file" accept="image/png,image/jpeg,image/webp" onChange={agregarImagen} />
                 {leyendoImagen ? "Abriendo imagen…" : "Subir imagen"}
               </label>
+              <button type="button" className="pf-button pf-library-toggle" aria-expanded={biblioteca === "figura"}
+                onClick={() => { setBiblioteca(biblioteca === "figura" ? null : "figura"); setPasoActivo("diseno"); }}>Figuras</button>
+              <button type="button" className="pf-button pf-library-toggle" aria-expanded={biblioteca === "patron"}
+                onClick={() => { setBiblioteca(biblioteca === "patron" ? null : "patron"); setPasoActivo("diseno"); }}>Estampados</button>
             </div>
             <small>PNG, JPG o WebP · Hasta 2 MB</small>
+            {biblioteca && (
+              <div className="pf-art-library" role="group" aria-label={biblioteca === "figura" ? "Figuras disponibles" : "Estampados disponibles"}>
+                {bibliotecas[biblioteca].map(([estilo, nombre]) => (
+                  <button className="pf-library-item" key={estilo} type="button" onClick={() => agregarElemento({
+                    tipo: biblioteca, estilo, tamano: biblioteca === "figura" ? 65 : 118, ...coloresEstampa,
+                  })}>
+                    <Estampa elemento={{ tipo: biblioteca, estilo, ...coloresEstampa }} />
+                    {nombre}
+                  </button>
+                ))}
+              </div>
+            )}
             {capas.length > 0 && (
-              <label className="pf-field">Elemento del diseño
-                <select value={idActivo || ""} onChange={event => seleccionarElemento(event.target.value || null)}>
-                  <option value="">Elige un elemento</option>
-                  {capas.map(el => <option key={el.id} value={el.id}>{el.tipo === "texto" ? el.contenido || "Texto vacío" : el.nombre || "Imagen"}</option>)}
-                </select>
-              </label>
+              <section className="pf-layers" aria-label={`Capas del ${cara === "frente" ? "frente" : "reverso"}`}>
+                <h2>Capas <span>{capas.length}</span></h2>
+                <ul>
+                  {[...capas].reverse().map(el => (
+                    <li key={el.id}><button type="button" aria-pressed={el.id === idActivo} onClick={() => seleccionarElemento(el.id)}>
+                      <span aria-hidden="true">{{ texto: "T", imagen: "▧", figura: "◈", patron: "▦" }[el.tipo]}</span>
+                      {nombreDeCapa(el)}
+                    </button></li>
+                  ))}
+                </ul>
+              </section>
             )}
             {activo && (
               <div className="pf-layer-controls">
@@ -314,6 +371,18 @@ export default function Personalizar() {
                     </div>
                   </>
                 )}
+                {(activo.tipo === "figura" || activo.tipo === "patron") && (
+                  <div className="pf-actions">
+                    <label className="pf-field">Color principal
+                      <input type="color" value={activo.color} onChange={event => actualizarElemento(activo.id, { color: event.target.value })} />
+                    </label>
+                    {activo.tipo === "patron" && (
+                      <label className="pf-field">Color secundario
+                        <input type="color" value={activo.colorSecundario} onChange={event => actualizarElemento(activo.id, { colorSecundario: event.target.value })} />
+                      </label>
+                    )}
+                  </div>
+                )}
                 <label className="pf-field">Tamaño
                   <input type="range" min={activo.tipo === "texto" ? 12 : 30} max={activo.tipo === "texto" ? 60 : 160}
                     value={activo.tamano} onChange={event => actualizarElemento(activo.id, { tamano: Number(event.target.value) })} />
@@ -325,6 +394,21 @@ export default function Personalizar() {
                   <label className="pf-field">Vertical
                     <input type="range" min="25" max="84" value={Math.round(activo.y)} onChange={event => mover(activo.id, activo.x, Number(event.target.value))} />
                   </label>
+                </div>
+                <div className="pf-actions">
+                  <label className="pf-field">Rotación · {activo.rotacion || 0}°
+                    <input type="range" min="-180" max="180" value={activo.rotacion || 0}
+                      onChange={event => actualizarElemento(activo.id, { rotacion: Number(event.target.value) })} />
+                  </label>
+                  <label className="pf-field">Opacidad · {activo.opacidad ?? 100}%
+                    <input type="range" min="10" max="100" value={activo.opacidad ?? 100}
+                      onChange={event => actualizarElemento(activo.id, { opacidad: Number(event.target.value) })} />
+                  </label>
+                </div>
+                <div className="pf-actions pf-layer-actions">
+                  <button type="button" className="pf-button" onClick={duplicarCapa}>Duplicar</button>
+                  <button type="button" className="pf-button" disabled={nivelActivo === capas.length - 1} onClick={() => moverCapa(1)}>Subir capa</button>
+                  <button type="button" className="pf-button" disabled={nivelActivo === 0} onClick={() => moverCapa(-1)}>Bajar capa</button>
                 </div>
                 <button className="pf-remove" type="button" onClick={() => {
                   setElementos(prev => prev.filter(el => el.id !== idActivo));

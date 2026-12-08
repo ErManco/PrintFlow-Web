@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import Playera3D from "./Playera3D";
+import Estampa from "./Estampa";
+import { nombreDeCapa } from "./estampados";
 import "./Playera.css";
 
 const sinElementos = [];
@@ -13,14 +15,29 @@ function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
       <div className="pf-shirt-neck" />
       <div className="pf-shirt-print" ref={contenedor}>
         {elementos.filter(el => (el.vista || "frente") === cara).map(el => {
+          const ancho = `${el.tamano / 3.8}cqw`;
           const contenido = el.tipo === "texto"
-            ? <span style={{ color: el.color, fontSize: `${el.tamano / 3.8}cqw`, fontFamily: el.fuente }}>{el.contenido}</span>
-            : <img src={el.url} alt={el.nombre || "Imagen del diseño"} draggable={false} style={{ width: `${el.tamano / 3.8}cqw` }} />;
-          const estilo = { left: `${el.x}%`, top: `${el.y}%` };
+            ? <span style={{ color: el.color, fontSize: ancho, fontFamily: el.fuente }}>{el.contenido}</span>
+            : el.tipo === "imagen"
+              ? <img src={el.url} alt={el.nombre || "Imagen del diseño"} draggable={false} style={{ width: ancho }} />
+              : <Estampa elemento={el} style={{ width: ancho }} />;
+          const estilo = {
+            left: `${el.x}%`, top: `${el.y}%`,
+            transform: `translate(-50%, -50%) rotate(${el.rotacion || 0}deg)`,
+          };
+          const marca = <span className="pf-layer-art" style={{ opacity: (el.opacidad ?? 100) / 100 }}>{contenido}</span>;
           return seleccionar ? (
             <button key={el.id} type="button" className="pf-shirt-layer" style={estilo}
-              aria-pressed={activo === el.id}
+              aria-label={nombreDeCapa(el)} aria-pressed={activo === el.id}
               onClick={() => seleccionar(el.id)}
+              onKeyDown={event => {
+                const desplazamiento = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+                if (!desplazamiento || !mover) return;
+                event.preventDefault();
+                const distancia = event.shiftKey ? 5 : 1;
+                seleccionar(el.id);
+                mover(el.id, el.x + desplazamiento[0] * distancia, el.y + desplazamiento[1] * distancia);
+              }}
               onPointerDown={event => {
                 if (event.button !== 0) return;
                 seleccionar(el.id);
@@ -35,9 +52,9 @@ function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
                   inicio.capaY + (event.clientY - inicio.y) / rect.height * 100);
               }}
               onLostPointerCapture={() => { arrastre.current = null; }}>
-              {contenido}
+              {marca}
             </button>
-          ) : <div key={el.id} className="pf-shirt-layer" style={estilo}>{contenido}</div>;
+          ) : <div key={el.id} className="pf-shirt-layer" style={estilo}>{marca}</div>;
         })}
       </div>
     </div>

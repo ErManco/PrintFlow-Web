@@ -1,5 +1,6 @@
 ﻿import { useEffect, useRef } from "react";
 import { avatarMesh } from "./avatarMesh";
+import { dibujarEstampa } from "./estampados";
 
 const vertexSource = `
   attribute vec3 position, normal;
@@ -29,11 +30,9 @@ const fragmentSource = `
     float key = max(0., dot(normal, normalize(vec3(-.55, .85, 1.))));
     float fill = max(0., dot(normal, normalize(vec3(.8, .35, -.8))));
     vec3 color = shirt;
-    if (part < .5) color = vec3(.98, .95, .93);
-    else if (part > 5.5) color = vec3(.98, .965, 1.);
-    else if (part > 4.5) color = vec3(.19, .16, .28);
-    else if (part > 3.5) color = vec3(.79, .76, .87);
-    else if (part > 2.5) color = vec3(.39, .43, .56);
+    if (part < .5) color = vec3(.91, .87, .85);
+    else if (part > 5.5) color = vec3(.91, .89, .88);
+    else if (part > 2.5) color = vec3(.68, .67, .69);
     if (part > .5 && part < 1.5) {
       float x = surfacePoint.x / 2.8;
       float y = .12 + (1.18 - surfacePoint.y) * (.8 / 1.48);
@@ -43,8 +42,9 @@ const fragmentSource = `
       color = mix(color, printColor.rgb, printColor.a * smoothstep(.03, .13, abs(surfacePoint.z)));
       color *= 1. - .15 * smoothstep(.88, .92, y);
     }
-    float light = .63 + key * .35 + fill * .18;
-    gl_FragColor = vec4(color * light + key * .045, 1.);
+    float rim = pow(1. - abs(normal.z), 3.) * fill;
+    float light = .59 + key * .37 + fill * .16;
+    gl_FragColor = vec4(color * light + rim * vec3(.11, .08, .07) + key * .035, 1.);
   }
 `;
 
@@ -99,19 +99,29 @@ function paintDesign(canvas, elementos, images) {
     const x = (elemento.x / 100 + (elemento.vista === "espalda" ? 1 : 0)) * size;
     const y = elemento.y / 100 * size;
     const scale = elemento.tamano / 380 * size;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(elemento.vista === "espalda" ? size : 0, 0, size, size);
+    ctx.clip();
+    ctx.translate(x, y);
+    ctx.rotate((elemento.rotacion || 0) * Math.PI / 180);
+    ctx.globalAlpha = (elemento.opacidad ?? 100) / 100;
     if (elemento.tipo === "texto") {
       ctx.font = `bold ${scale}px ${elemento.fuente || "Arial"}`;
       ctx.fillStyle = elemento.color || "#24243f";
       const lines = wrapText(ctx, elemento.contenido, size * .44);
       const lineHeight = scale * 1.15;
-      lines.forEach((line, i) => ctx.fillText(line, x, y + (i - (lines.length - 1) / 2) * lineHeight));
+      lines.forEach((line, i) => ctx.fillText(line, 0, (i - (lines.length - 1) / 2) * lineHeight));
+    } else if (elemento.tipo === "figura" || elemento.tipo === "patron") {
+      dibujarEstampa(ctx, elemento, scale);
     } else if (images[index]?.naturalWidth) {
       const image = images[index];
       const ratio = Math.min(scale / image.naturalWidth, size * .42 / image.naturalHeight);
       const width = image.naturalWidth * ratio;
       const height = image.naturalHeight * ratio;
-      ctx.drawImage(image, x - width / 2, y - height / 2, width, height);
+      ctx.drawImage(image, -width / 2, -height / 2, width, height);
     }
+    ctx.restore();
   });
 }
 
@@ -185,6 +195,7 @@ export default function Playera3D({ color, elementos, angulo, onUnavailable }) {
   const ref = useRef(null);
   const renderer = useRef(null);
   const current = useRef({ angulo, color });
+  const imageCache = useRef(new Map());
 
   useEffect(() => {
     const canvas = ref.current;
@@ -209,22 +220,26 @@ export default function Playera3D({ color, elementos, angulo, onUnavailable }) {
   useEffect(() => {
     const render = renderer.current;
     if (!render) return;
-    let active = true;
-    const images = [];
+    const cache = imageCache.current;
+    const urls = new Set(elementos.filter(elemento => elemento.tipo === "imagen").map(elemento => elemento.url));
+    for (const url of cache.keys()) {
+      if (!urls.has(url)) cache.delete(url);
+    }
+    for (const url of urls) {
+      if (cache.has(url)) continue;
+      const image = new Image();
+      image.src = url;
+      cache.set(url, image);
+    }
+    const images = elementos.map(elemento => cache.get(elemento.url));
     function update() {
-      if (!active) return;
       render.design(elementos, images);
       render.draw(current.current.angulo, current.current.color);
     }
-    elementos.forEach((elemento, index) => {
-      if (elemento.tipo !== "imagen") return;
-      const image = new Image();
-      images[index] = image;
-      image.onload = update;
-      image.src = elemento.url;
-    });
+    const pendientes = [...cache.values()].filter(image => !image.complete);
+    pendientes.forEach(image => image.addEventListener("load", update));
     update();
-    return () => { active = false; };
+    return () => pendientes.forEach(image => image.removeEventListener("load", update));
   }, [elementos]);
 
   useEffect(() => {
