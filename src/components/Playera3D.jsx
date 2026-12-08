@@ -1,22 +1,26 @@
 ﻿import { useEffect, useRef } from "react";
-import { avatarMesh } from "./avatarMesh";
+import { playeraMesh } from "./playeraMesh";
 import { dibujarEstampa } from "./estampados";
 
 const vertexSource = `
   attribute vec3 position, normal;
   attribute float material;
-  uniform float angle, aspect;
+  attribute vec2 fabric;
+  uniform float angle, aspect, zoom;
   varying vec3 surfacePoint, outward;
+  varying vec2 cloth;
   varying float part;
   void main() {
     float c = cos(angle), s = sin(angle);
     mat3 rotation = mat3(c, 0., s, 0., 1., 0., -s, 0., c);
-    vec3 p = rotation * position;
+    mat3 pitch = mat3(1., 0., 0., 0., .985, .173, 0., -.173, .985);
+    vec3 p = pitch * rotation * (position - vec3(0., .46, 0.));
     surfacePoint = position;
-    outward = rotation * normal;
+    outward = pitch * rotation * normal;
+    cloth = fabric;
     part = material;
     float w = 1. - p.z * .15;
-    gl_Position = vec4(p.x * .46 / aspect, (p.y - .16) * .45, -p.z * .5, w);
+    gl_Position = vec4(p.x * .88 * zoom / aspect, p.y * .88 * zoom, -p.z * .5, w);
   }
 `;
 const fragmentSource = `
@@ -24,27 +28,38 @@ const fragmentSource = `
   uniform vec3 shirt;
   uniform sampler2D printMap;
   varying vec3 surfacePoint, outward;
+  varying vec2 cloth;
   varying float part;
   void main() {
     vec3 normal = normalize(outward);
-    float key = max(0., dot(normal, normalize(vec3(-.55, .85, 1.))));
-    float fill = max(0., dot(normal, normalize(vec3(.8, .35, -.8))));
+    float key = max(0., dot(normal, normalize(vec3(-.48, .7, 1.))));
+    float fill = max(0., dot(normal, normalize(vec3(.75, .3, -.8))));
     vec3 color = shirt;
-    if (part < .5) color = vec3(.91, .87, .85);
-    else if (part > 5.5) color = vec3(.91, .89, .88);
-    else if (part > 2.5) color = vec3(.68, .67, .69);
-    if (part > .5 && part < 1.5) {
+    if (part < .5) {
       float x = surfacePoint.x / 2.8;
       float y = .12 + (1.18 - surfacePoint.y) * (.8 / 1.48);
       bool front = surfacePoint.z >= 0.;
       vec2 uv = vec2(front ? .25 + x * .5 : .75 - x * .5, y);
       vec4 printColor = texture2D(printMap, uv);
       color = mix(color, printColor.rgb, printColor.a * smoothstep(.03, .13, abs(surfacePoint.z)));
-      color *= 1. - .15 * smoothstep(.88, .92, y);
     }
-    float rim = pow(1. - abs(normal.z), 3.) * fill;
-    float light = .59 + key * .37 + fill * .16;
-    gl_FragColor = vec4(color * light + rim * vec3(.11, .08, .07) + key * .035, 1.);
+    float seam = 0.;
+    if (part < .5) {
+      float collar = 1. - smoothstep(.072, .087, cloth.y);
+      color *= 1. - collar * .075;
+      seam = max(1. - smoothstep(.002, .005, abs(cloth.y - .084)),
+        1. - smoothstep(.0015, .004, abs(cloth.y - .961)));
+    } else if (part < 1.5) {
+      seam = max(1. - smoothstep(.007, .03, cloth.y),
+        1. - smoothstep(.004, .012, abs(cloth.y - .932)));
+    }
+    float hilo = sin(628.32 * cloth.x) * sin(414.69 * cloth.y);
+    float costura = .5 + .5 * sin(427.26 * cloth.x);
+    color *= 1. + hilo * .037 - seam * (.08 + costura * .10);
+    float light = .49 + key * .45 + fill * .2;
+    if (part > 2.5) light *= .53;
+    else if (part > 1.5) light *= .83;
+    gl_FragColor = vec4(color * light + key * .045, 1.);
   }
 `;
 
@@ -131,14 +146,14 @@ function crearRenderizador(canvas) {
   const program = programFor(gl);
   if (!program) return null;
   gl.useProgram(program);
-  const mesh = avatarMesh();
+  const mesh = playeraMesh();
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
-  for (const [name, size, offset] of [["position", 3, 0], ["normal", 3, 12], ["material", 1, 24]]) {
+  for (const [name, size, offset] of [["position", 3, 0], ["normal", 3, 12], ["material", 1, 24], ["fabric", 2, 28]]) {
     const index = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(index);
-    gl.vertexAttribPointer(index, size, gl.FLOAT, false, 28, offset);
+    gl.vertexAttribPointer(index, size, gl.FLOAT, false, 36, offset);
   }
 
   const texture = gl.createTexture();
@@ -148,6 +163,7 @@ function crearRenderizador(canvas) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const angleUniform = gl.getUniformLocation(program, "angle");
   const aspectUniform = gl.getUniformLocation(program, "aspect");
+  const zoomUniform = gl.getUniformLocation(program, "zoom");
   const shirtUniform = gl.getUniformLocation(program, "shirt");
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(0, 0, 0, 0);
@@ -160,7 +176,7 @@ function crearRenderizador(canvas) {
       paintDesign(atlas, elementos, images);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
     },
-    draw(angulo, color) {
+    draw({ angulo, color, zoom }) {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
@@ -179,9 +195,10 @@ function crearRenderizador(canvas) {
       gl.viewport(0, 0, width, height);
       gl.uniform1f(angleUniform, angulo * Math.PI / 180);
       gl.uniform1f(aspectUniform, width / height);
+      gl.uniform1f(zoomUniform, zoom);
       gl.uniform3fv(shirtUniform, rgb);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 7);
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 9);
     },
     dispose() {
       gl.deleteTexture(texture);
@@ -191,10 +208,10 @@ function crearRenderizador(canvas) {
   };
 }
 
-export default function Playera3D({ color, elementos, angulo, onUnavailable }) {
+export default function Playera3D({ color, elementos, angulo, zoom, onUnavailable }) {
   const ref = useRef(null);
   const renderer = useRef(null);
-  const current = useRef({ angulo, color });
+  const current = useRef({ angulo, color, zoom });
   const imageCache = useRef(new Map());
 
   useEffect(() => {
@@ -205,7 +222,7 @@ export default function Playera3D({ color, elementos, angulo, onUnavailable }) {
       return;
     }
     renderer.current = render;
-    const resize = new ResizeObserver(() => render.draw(current.current.angulo, current.current.color));
+    const resize = new ResizeObserver(() => render.draw(current.current));
     resize.observe(canvas);
     const lost = () => onUnavailable(true);
     canvas.addEventListener("webglcontextlost", lost);
@@ -234,7 +251,7 @@ export default function Playera3D({ color, elementos, angulo, onUnavailable }) {
     const images = elementos.map(elemento => cache.get(elemento.url));
     function update() {
       render.design(elementos, images);
-      render.draw(current.current.angulo, current.current.color);
+      render.draw(current.current);
     }
     const pendientes = [...cache.values()].filter(image => !image.complete);
     pendientes.forEach(image => image.addEventListener("load", update));
@@ -243,9 +260,9 @@ export default function Playera3D({ color, elementos, angulo, onUnavailable }) {
   }, [elementos]);
 
   useEffect(() => {
-    current.current = { angulo, color };
-    renderer.current?.draw(angulo, color);
-  }, [angulo, color]);
+    current.current = { angulo, color, zoom };
+    renderer.current?.draw(current.current);
+  }, [angulo, color, zoom]);
 
-  return <canvas className="pf-avatar-canvas" ref={ref} role="img" aria-label="Avatar 3D con pantalón y playera personalizada" />;
+  return <canvas className="pf-garment-canvas" ref={ref} role="img" aria-label="Modelo 3D de la playera personalizada" />;
 }

@@ -9,10 +9,18 @@
 }
 .pf-shirt-face { filter: drop-shadow(0 12px 12px #21234930); }
 .pf-shirt-scene.is-3d::before { content: ""; position: absolute; inset: auto 23% 3% 23%; height: 10%; background: radial-gradient(ellipse, #30234945, transparent 70%); pointer-events: none; }
-.pf-avatar-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.pf-garment-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .pf-shirt-neck { position: absolute; top: 11%; left: 41%; width: 18%; height: 10%; border-bottom: 3px solid #161c3038; border-radius: 50%; pointer-events: none; }
 .pf-shirt-espalda .pf-shirt-neck { height: 6%; }
 .pf-shirt-print { container-type: inline-size; }
+.pf-print-guide {
+  position: absolute;
+  inset: 25% 30% 16%;
+  border: 1px dashed #675889;
+  border-radius: .2rem;
+  box-shadow: 0 0 0 1px #fff8;
+  pointer-events: none;
+}
 .pf-shirt-layer { position: absolute; transform: translate(-50%, -50%); border: 1px solid transparent; padding: 2px; background: transparent; font-weight: bold; line-height: 1.15; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 45%; user-select: none; }
 .pf-layer-art { display: block; }
 .pf-shirt-layer :is(img, canvas) { display: block; max-width: 43cqw; max-height: 42cqw; height: auto; object-fit: contain; pointer-events: none; }
@@ -20,3 +28,5 @@ button.pf-shirt-layer { cursor: grab; touch-action: none; }
 button.pf-shirt-layer[aria-pressed="true"] { border: 1px dashed #6455ff; }
 .pf-rotation { display: grid; justify-items: center; gap: .25rem; font-size: .85rem; }
 .pf-rotation input { width: min(80%, 240px); }
+.pf-preview-controls { display: grid; gap: .55rem; }
+.pf-camera { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; }

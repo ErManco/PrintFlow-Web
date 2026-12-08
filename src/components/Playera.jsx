@@ -14,6 +14,7 @@ function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
       <div className="pf-shirt-fabric" />
       <div className="pf-shirt-neck" />
       <div className="pf-shirt-print" ref={contenedor}>
+        {seleccionar && <div className="pf-print-guide" aria-hidden="true" />}
         {elementos.filter(el => (el.vista || "frente") === cara).map(el => {
           const ancho = `${el.tamano / 3.8}cqw`;
           const contenido = el.tipo === "texto"
@@ -62,8 +63,9 @@ function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
 }
 
 export default function Playera({ color, elementos = sinElementos, cara = "frente", modo3D = false, activo, seleccionar, mover,
-  anguloInicial = 0, angulo: anguloControlado, cambiarAngulo }) {
+  anguloInicial = 0, angulo: anguloControlado, cambiarAngulo, controles = false }) {
   const [anguloInterno, setAnguloInterno] = useState(anguloInicial);
+  const [nivelZoom, setNivelZoom] = useState(1);
   const angulo = anguloControlado ?? anguloInterno;
   const setAngulo = cambiarAngulo ?? setAnguloInterno;
   const [sinWebGL, setSinWebGL] = useState(false);
@@ -86,7 +88,7 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
         }}
         onLostPointerCapture={() => { arrastre.current = null; }}>
         {girando ? (
-          <Playera3D color={color} elementos={elementos} angulo={angulo} onUnavailable={setSinWebGL} />
+          <Playera3D color={color} elementos={elementos} angulo={angulo} zoom={[.8, 1, 1.09][nivelZoom]} onUnavailable={setSinWebGL} />
         ) : (
           <div className="pf-shirt-model" style={{ "--shirt": color }}>
             <Cara key={cara} cara={cara} elementos={elementos} activo={activo} contenedor={contenedor}
@@ -95,10 +97,19 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
         )}
       </div>
       {girando && (
-        <label className="pf-rotation">
-          Giro de la playera
-          <input type="range" min="0" max="360" value={Math.round(angulo)} onChange={event => setAngulo(Number(event.target.value))} />
-        </label>
+        <div className="pf-preview-controls">
+          <label className="pf-rotation">
+            Giro de la playera
+            <input type="range" min="0" max="360" value={Math.round(angulo)} onChange={event => setAngulo(Number(event.target.value))} />
+          </label>
+          {controles && (
+            <div className="pf-camera" role="group" aria-label="Encuadre de la playera">
+              <button type="button" aria-label="Alejar" disabled={nivelZoom === 0} onClick={() => setNivelZoom(nivelZoom - 1)}>−</button>
+              <button type="button" onClick={() => { setNivelZoom(1); setAngulo(cara === "espalda" ? 180 : 0); }}>Centrar</button>
+              <button type="button" aria-label="Acercar" disabled={nivelZoom === 2} onClick={() => setNivelZoom(nivelZoom + 1)}>+</button>
+            </div>
+          )}
+        </div>
       )}
       {modo3D && sinWebGL && <p className="pf-rotation" role="status">Vista plana. El navegador no pudo abrir la vista 3D.</p>}
     </div>

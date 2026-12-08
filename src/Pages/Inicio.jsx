@@ -49,7 +49,7 @@ export default function Inicio() {
         <figure className="pf-hero-art">
           <span className="pf-art-spark pf-art-spark-top" aria-hidden="true">✧</span>
           <span className="pf-art-spark pf-art-spark-side" aria-hidden="true">✦</span>
-          <Playera color="#6739d6" elementos={muestra} modo3D anguloInicial={342} />
+          <Playera color="#5739b5" elementos={muestra} modo3D anguloInicial={335} />
           <figcaption>Ejemplo de estampado · Arrastra para girar</figcaption>
         </figure>
       </section>

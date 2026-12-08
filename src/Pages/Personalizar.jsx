@@ -17,7 +17,7 @@ const recorrido = [
 ];
 const colores = [
   ["Blanco", "#ffffff"], ["Negro", "#222333"], ["Lavanda", "#b4a5ef"],
-  ["Menta", "#a9d7bf"], ["Arena", "#e8caa3"],
+  ["Menta", "#a9d7bf"], ["Arena", "#e8caa3"], ["Azul cielo", "#9fd6eb"],
 ];
 const tallas = ["S", "M", "L", "XL"];
 const coloresEstampa = { color: "#6335b9", colorSecundario: "#fff0b5" };
@@ -72,6 +72,7 @@ export default function Personalizar() {
   const conContenido = el => el.tipo !== "texto" || Boolean(el.contenido.trim());
   const tieneDiseno = elementos.some(conContenido);
   const nivelActivo = capas.indexOf(activo);
+  const nombreColor = colores.find(([, hex]) => hex === colorPlayera)?.[0] || colorPlayera.toUpperCase();
 
   useEffect(() => {
     if (enviado) return;
@@ -87,11 +88,11 @@ export default function Personalizar() {
   }, [colorPlayera, elementos, talla, cantidad, cara, enviado]);
 
   const guia = {
-    color: "Elige el color de la playera. Verás el cambio en el avatar al instante.",
+    color: "Elige una muestra o usa el selector de color. La playera se actualiza al instante.",
     diseno: activo
-      ? vistaPlana ? "Arrastra la capa en el lienzo o ajusta sus propiedades en el panel." : "Ajusta la capa con los controles o abre el lienzo 2D para arrastrarla."
+      ? vistaPlana ? "Arrastra la capa en el lienzo o muévela con las flechas del teclado." : "Ajusta la capa desde el panel. Para arrastrarla con precisión, abre el lienzo 2D."
       : "Elige Frente o Espalda y añade texto, imágenes, figuras o estampados.",
-    vista: "Gira el avatar con el deslizador o arrástralo para revisar tu diseño desde cualquier ángulo.",
+    vista: "Arrastra la playera o usa el deslizador para girarla. Acércate para revisar el estampado y usa Centrar para volver al lado elegido.",
     cotizacion: "Elige la talla y la cantidad para solicitar tu cotización.",
   }[pasoActivo];
 
@@ -145,10 +146,8 @@ export default function Personalizar() {
     enfocarEstampado();
   }
 
-  function agregarImagen(event) {
-    const archivo = event.target.files[0];
-    event.target.value = "";
-    if (!archivo) return;
+  function agregarImagen(archivo) {
+    if (!archivo || leyendoImagen || enviando) return;
     if (!["image/png", "image/jpeg", "image/webp"].includes(archivo.type) || archivo.size > 2 * 1024 * 1024) {
       mostrarNotificacion("Elige una imagen PNG, JPG o WebP de hasta 2 MB.", "advertencia");
       return;
@@ -260,7 +259,7 @@ export default function Personalizar() {
       <div className="pf-page-heading pf-color-heading">
         <Link className="pf-back" to="/catalogo">← Volver al catálogo</Link>
         <h1>Diseña tu playera</h1>
-        <p>Crea tu estampado, pruébalo en el avatar y pide una cotización cuando esté listo.</p>
+        <p>Elige el color, personaliza frente y espalda y revisa el resultado en 3D antes de cotizar.</p>
       </div>
       <ol className="pf-editor-steps" aria-label="Pasos de personalización">
         {recorrido.map(([paso, nombre], indice) => (
@@ -283,7 +282,7 @@ export default function Personalizar() {
               ))}
             </div>
             <div className="pf-segment pf-view-switch" role="group" aria-label="Tipo de vista">
-              <button type="button" aria-pressed={!vistaPlana} onClick={() => setVistaPlana(false)}>Avatar 3D</button>
+              <button type="button" aria-pressed={!vistaPlana} onClick={() => setVistaPlana(false)}>Playera 3D</button>
               <button type="button" aria-pressed={vistaPlana} onClick={() => { setVistaPlana(true); setPasoActivo("diseno"); }}>Lienzo 2D</button>
             </div>
             <button type="button" className="pf-edit-preview" onClick={() => irAPaso(
@@ -291,7 +290,7 @@ export default function Personalizar() {
             )}>{pasoActivo === "vista" && tieneDiseno ? "Continuar a cotización" : "Editar estampado"}</button>
           </div>
           <Playera color={colorPlayera} elementos={elementos} cara={cara} modo3D={!vistaPlana} angulo={angulo}
-            cambiarAngulo={setAngulo} activo={idActivo} seleccionar={seleccionarElemento} mover={mover} />
+            cambiarAngulo={setAngulo} activo={idActivo} seleccionar={seleccionarElemento} mover={mover} controles />
           <div className="pf-tip" role="status">
             <span aria-hidden="true">✦</span>
             <p key={guia}>{guia}</p>
@@ -300,6 +299,7 @@ export default function Personalizar() {
         <form className="pf-tools" onSubmit={solicitarCotizacion}>
           <fieldset ref={colorRef} tabIndex={-1} data-sugerido={pasoActivo === "color"} disabled={enviando}>
             <legend>1. Elige el color de la playera</legend>
+            <p className="pf-swatch-caption">Color actual <strong>{nombreColor}</strong></p>
             <div className="pf-swatches">
               {colores.map(([nombre, hex]) => (
                 <button key={hex} type="button" title={nombre} aria-label={nombre} aria-pressed={colorPlayera === hex}
@@ -317,16 +317,26 @@ export default function Personalizar() {
               <button type="button" className="pf-button pf-action-primary" onClick={() => agregarElemento({
                 tipo: "texto", contenido: "Tu texto", color: colorInicialDeTexto(colorPlayera), tamano: 32, fuente: "Arial",
               })}>Escribir texto</button>
-              <label className="pf-button pf-upload pf-action-image">
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={agregarImagen} />
-                {leyendoImagen ? "Abriendo imagen…" : "Subir imagen"}
-              </label>
               <button type="button" className="pf-button pf-library-toggle" aria-expanded={biblioteca === "figura"}
                 onClick={() => { setBiblioteca(biblioteca === "figura" ? null : "figura"); setPasoActivo("diseno"); }}>Figuras</button>
               <button type="button" className="pf-button pf-library-toggle" aria-expanded={biblioteca === "patron"}
                 onClick={() => { setBiblioteca(biblioteca === "patron" ? null : "patron"); setPasoActivo("diseno"); }}>Estampados</button>
             </div>
-            <small>PNG, JPG o WebP · Hasta 2 MB</small>
+            <label className="pf-upload pf-dropzone"
+              onDragOver={event => event.preventDefault()}
+              onDrop={event => {
+                event.preventDefault();
+                agregarImagen(event.dataTransfer.files[0]);
+              }}>
+              <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Subir imagen para estampar"
+                onChange={event => {
+                  const archivo = event.target.files[0];
+                  event.target.value = "";
+                  agregarImagen(archivo);
+                }} />
+              <strong>{leyendoImagen ? "Abriendo imagen…" : "Subir o arrastrar una imagen"}</strong>
+              <small>PNG, JPG o WebP · Hasta 2 MB</small>
+            </label>
             {biblioteca && (
               <div className="pf-art-library" role="group" aria-label={biblioteca === "figura" ? "Figuras disponibles" : "Estampados disponibles"}>
                 {bibliotecas[biblioteca].map(([estilo, nombre]) => (
