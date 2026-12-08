@@ -24,7 +24,7 @@ function Pedidos() {
     <main>
       <div className="catalog-header">
         <h1>Gestión de pedidos</h1>
-        <p>Revisa los pedidos y asigna precios a los diseños personalizados.</p>
+        <p>Revisa los pedidos y cotiza los diseños personalizados y los envíos del catálogo.</p>
       </div>
       {pedidoId && !cargandoPedidos && !pedidoSeleccionado && <p role="status">La solicitud enlazada ya no está disponible.</p>}
 

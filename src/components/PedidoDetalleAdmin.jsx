@@ -17,8 +17,11 @@ const PASOS = [
 function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   const { recargarPedidos } = usePedidos();
   const { mostrarNotificacion } = useNotificaciones();
-  const [precioCotizacion, setPrecioCotizacion] = useState(
-    pedido.subtotal_cotizacion ?? (pedido.pago_estado === "cotizacion_enviada" ? pedido.total.replace(/^\$/, "") : "")
+  const esCatalogo = Boolean(pedido.destino_envio);
+  const [precioCotizacion, setPrecioCotizacion] = useState(() =>
+    pedido.subtotal_cotizacion ?? (esCatalogo
+      ? (pedido.items || []).reduce((total, item) => total + Number(item.precio) * Number(item.cantidad), 0).toFixed(2)
+      : pedido.pago_estado === "cotizacion_enviada" ? pedido.total.replace(/^\$/, "") : "")
   );
   const [costoEnvio, setCostoEnvio] = useState(pedido.costo_envio ?? "");
   const [fuenteEnvio, setFuenteEnvio] = useState(pedido.fuente_envio ?? "manual");
@@ -38,6 +41,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   const estaCancelado = pedido.estado === "Cancelado";
   const itemPersonalizado = pedido.items?.find(i => i.es_personalizado);
   const config = itemPersonalizado?.configuracion;
+  const destino = pedido.destino_envio ?? config;
 
   const handleAsignarPrecio = async event => {
     event.preventDefault();
@@ -104,7 +108,8 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
           <h2 style={{ textDecoration: estaCancelado ? "line-through" : "none", color: estaCancelado ? "#ef4444" : "#111827" }}>Pedido #{pedido.id}</h2>
           <p>Cliente: <strong>{pedido.cliente}</strong> | Total: <strong>{pedido.total}</strong></p>
           <DesgloseCotizacion pedido={pedido} />
-          {!esCotizacion && <EnlaceDestino url={config?.ubicacionEnvio} />}
+          {!esCotizacion && destino?.direccionEnvio && <p>{destino.direccionEnvio}</p>}
+          {!esCotizacion && <EnlaceDestino url={destino?.ubicacionEnvio} />}
         </div>
 
         {estaCancelado && (
@@ -135,17 +140,17 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
             ) : esCotizacion ? (
               <form onSubmit={handleAsignarPrecio}>
                 <fieldset className="pf-quote-fields" disabled={guardandoPrecio}>
-                  <legend>Cotizar prenda y envío</legend>
+                  <legend>{esCatalogo ? "Cotizar envío del catálogo" : "Cotizar prenda y envío"}</legend>
                   <div className="pf-destino-admin">
                     <strong>Destino de envío</strong>
-                    {config?.direccionEnvio && <p>{config.direccionEnvio}</p>}
-                    {config?.codigoPostalEnvio && <p>C. P. {config.codigoPostalEnvio}, México</p>}
-                    <EnlaceDestino url={config?.ubicacionEnvio} />
-                    {!config?.direccionEnvio && !enlaceValido(config?.ubicacionEnvio) &&
+                    {destino?.direccionEnvio && <p>{destino.direccionEnvio}</p>}
+                    {destino?.codigoPostalEnvio && <p>C. P. {destino.codigoPostalEnvio}, México</p>}
+                    <EnlaceDestino url={destino?.ubicacionEnvio} />
+                    {!destino?.direccionEnvio && !enlaceValido(destino?.ubicacionEnvio) &&
                       <small>El pedido no incluye dirección ni enlace de ubicación.</small>}
                   </div>
                   <label className="pf-field">Subtotal de prendas (MXN)
-                    <input type="number" min="0.01" step="0.01" required value={precioCotizacion}
+                    <input type="number" min="0.01" step="0.01" required readOnly={esCatalogo} value={precioCotizacion}
                       onChange={event => setPrecioCotizacion(event.target.value)} />
                   </label>
                   <label className="pf-field">Origen de la tarifa

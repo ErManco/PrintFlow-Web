@@ -1,7 +1,8 @@
 const moneda = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 export default function DesgloseCotizacion({ pedido }) {
-  const postal = pedido.items?.find(item => item.es_personalizado)?.configuracion?.codigoPostalEnvio;
+  const destino = pedido.destino_envio ?? pedido.items?.find(item => item.es_personalizado)?.configuracion;
+  const postal = destino?.codigoPostalEnvio;
   const tieneEnvio = pedido.costo_envio != null && pedido.subtotal_cotizacion != null;
   if (!postal && !tieneEnvio) return null;
 

@@ -25,6 +25,7 @@ function MisPedidos() {
   const [procesandoPago, setProcesandoPago] = useState(false);
   const modalAbierto = pedidos.find(p => p.id === pedidoAbiertoId && p.cliente_id === user?.id);
   const articuloCotizado = modalAbierto?.items?.find(i => i.es_personalizado);
+  const destino = modalAbierto?.destino_envio ?? articuloCotizado?.configuracion;
   const admitePropuestas = Boolean(articuloCotizado) &&
     ["revision_cotizacion", "cotizacion_enviada"].includes(modalAbierto?.pago_estado);
 
@@ -79,7 +80,7 @@ function MisPedidos() {
           }
 
           // 4. Terminamos el proceso
-          vaciarCarrito();
+          if (!pedidoReal.destino_envio) vaciarCarrito();
           mostrarNotificacion("¡Pago exitoso! Tu pedido está en preparación.", "exito");
           setPedidoAbiertoId(pedidoReal.id);
           recargarPedidos();
@@ -201,10 +202,10 @@ function MisPedidos() {
             <button className="modal-close" onClick={() => setPedidoAbiertoId(null)}>×</button>
             <h2 style={{ textAlign: "center", marginBottom: "1rem" }}>Pedido #{modalAbierto.id}</h2>
             {!(["cotizacion_enviada", "pagado"].includes(modalAbierto.pago_estado)) && <DesgloseCotizacion pedido={modalAbierto} />}
-            {articuloCotizado?.configuracion?.codigoPostalEnvio && ["cotizacion_enviada", "pagado"].includes(modalAbierto.pago_estado) &&
-              <p>Destino · C. P. {articuloCotizado.configuracion.codigoPostalEnvio}, México</p>}
-            <EnlaceDestino url={articuloCotizado?.configuracion?.ubicacionEnvio} />
-            {articuloCotizado?.configuracion?.direccionEnvio && <p>{articuloCotizado.configuracion.direccionEnvio}</p>}
+            {destino?.codigoPostalEnvio && ["cotizacion_enviada", "pagado"].includes(modalAbierto.pago_estado) &&
+              <p>Destino · C. P. {destino.codigoPostalEnvio}, México</p>}
+            <EnlaceDestino url={destino?.ubicacionEnvio} />
+            {destino?.direccionEnvio && <p>{destino.direccionEnvio}</p>}
             
             {modalAbierto.pago_estado === "cotizacion_enviada" && modalAbierto.estado !== "Cancelado" && (
               <div style={{ background: "#f0fdf4", padding: "1.5rem", borderRadius: "12px", marginBottom: "1.5rem", border: "1px solid #10b981", textAlign: "center" }}>
@@ -227,8 +228,10 @@ function MisPedidos() {
 
             {modalAbierto.pago_estado === "revision_cotizacion" && (
               <div style={{ background: "#fffbeb", padding: "1rem", borderRadius: "12px", border: "1px solid #f59e0b", marginBottom: "1.5rem", textAlign: "center", color: "#92400e" }}>
-                <p style={{ margin: 0, fontWeight: "bold" }}>Tu diseño está en revisión.</p>
-                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>Usa el chat de abajo para comunicarte con el diseñador mientras preparamos tu cotización.</p>
+                <p style={{ margin: 0, fontWeight: "bold" }}>
+                  {modalAbierto.destino_envio ? "Estamos cotizando el envío de tu compra." : "Tu diseño está en revisión."}
+                </p>
+                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>Usa el chat para comunicarte con el equipo mientras preparamos tu cotización.</p>
               </div>
             )}
 

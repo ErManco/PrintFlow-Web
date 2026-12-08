@@ -3,7 +3,7 @@ import { useRef } from "react";
 const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 const importe = valor => mxn.format(Number(String(valor).replace(/^\$/, "")));
 
-export default function ResumenCompra({ items = [], total, subtotal, envio, servicio, pedido }) {
+export default function ResumenCompra({ items = [], total, subtotal, envio, servicio, pedido, envioPendiente = false }) {
   const resumen = useRef(null);
 
   function imprimir() {
@@ -73,7 +73,9 @@ export default function ResumenCompra({ items = [], total, subtotal, envio, serv
         <dl className="pf-quote-breakdown">
           <div><dt>Subtotal de productos</dt><dd>{importe(subtotal ?? total)} MXN</dd></div>
           {envio != null && <div><dt>Envío{servicio && ` · ${servicio}`}</dt><dd>{importe(envio)} MXN</dd></div>}
-          <div><dt>{pedido ? "Total pagado" : "Total a pagar"}</dt><dd><strong>{importe(total)} MXN</strong></dd></div>
+          {envioPendiente
+            ? <div><dt>Envío</dt><dd>Pendiente de cotizar</dd></div>
+            : <div><dt>{pedido ? "Total pagado" : "Total a pagar"}</dt><dd><strong>{importe(total)} MXN</strong></dd></div>}
         </dl>
       </section>
       {pedido && <button type="button" className="pf-button pf-primary" onClick={imprimir}>Imprimir o guardar factura en PDF</button>}
