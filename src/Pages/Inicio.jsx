@@ -3,6 +3,7 @@ import { useProductos } from "../context/ProductosContext";
 import ProductCard from "../components/ProductCard";
 import Playera from "../components/Playera";
 import logoPrintFlow from "../assets/LogoPrintFlow.png";
+import logoPortada from "../assets/PrintFlow.png";
 import "./PrintFlow.css";
 
 const muestra = [
@@ -35,12 +36,19 @@ export default function Inicio() {
         <div className="pf-hero-art">
           <span className="pf-art-spark pf-art-spark-top" aria-hidden="true">✧</span>
           <span className="pf-art-spark pf-art-spark-side" aria-hidden="true">✦</span>
-          <img className="pf-hero-logo" src={logoPrintFlow} alt="PrintFlow · Diseña, pide, recibe" width="528" height="397" />
+          <figure className="pf-hero-print">
+            <img className="pf-hero-logo" src={logoPortada} alt="PrintFlow · Diseña, pide, recibe" width="1152" height="864" />
+            <span className="pf-hero-inks" aria-hidden="true"><i /><i /><i /><i /></span>
+          </figure>
         </div>
       </section>
 
       <section className="pf-home-opciones" aria-labelledby="explorar-printflow">
         <h2 id="explorar-printflow" tabIndex={-1}>¿Por dónde quieres empezar?</h2>
+        <svg className="pf-home-ramas" viewBox="0 0 1000 72" preserveAspectRatio="none" aria-hidden="true">
+          <path className="pf-home-rama-diseno" d="M500 1C500 47 260 12 250 65M241 54l9 12 12-10" />
+          <path className="pf-home-rama-catalogo" d="M500 1C500 49 736 11 750 65M738 55l12 11 10-13" />
+        </svg>
         <div className="pf-home-opciones-grid">
           <article className="pf-home-opcion pf-home-opcion-diseno">
             <div className="pf-home-opcion-copy">
@@ -48,7 +56,10 @@ export default function Inicio() {
               <p>Agrega texto o imágenes y gira la playera para revisar tu diseño en 3D.</p>
               <Link className="pf-button pf-primary" to="/personalizar">Abrir el editor <span aria-hidden="true">↗</span></Link>
             </div>
-            <Playera color="#dcd2f5" elementos={muestra} modo3D corte="oversize" anguloInicial={348} giroAutomatico />
+            <div className="pf-home-playera-vista">
+              <span aria-hidden="true">✧</span>
+              <Playera color="#dcd2f5" elementos={muestra} modo3D corte="oversize" anguloInicial={348} giroAutomatico />
+            </div>
           </article>
           <article className="pf-home-opcion pf-home-opcion-catalogo">
             <div className="pf-home-opcion-copy">
@@ -57,7 +68,9 @@ export default function Inicio() {
               <Link className="pf-button" to="/catalogo">Ver catálogo <span aria-hidden="true">↗</span></Link>
             </div>
             {vistaCatalogo.length > 0 && <div className="pf-home-catalogo-vista" data-imagenes={vistaCatalogo.length}>
-              {vistaCatalogo.map(producto => <img key={producto.id} src={producto.imagen} alt="" loading="lazy" />)}
+              {vistaCatalogo.map(producto => <div className="pf-home-muestra" key={producto.id}>
+                <img src={producto.imagen} alt="" loading="lazy" />
+              </div>)}
             </div>}
           </article>
         </div>
