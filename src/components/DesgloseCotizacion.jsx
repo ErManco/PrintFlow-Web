@@ -1,3 +1,5 @@
+import { modalidadesEntrega } from "./DestinoEnvio";
+
 const moneda = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 export default function DesgloseCotizacion({ pedido }) {
@@ -12,7 +14,8 @@ export default function DesgloseCotizacion({ pedido }) {
       {tieneEnvio && (
         <>
           <div><dt>Subtotal de prendas</dt><dd>{moneda.format(pedido.subtotal_cotizacion)} MXN</dd></div>
-          <div><dt>Envío{pedido.servicio_envio && ` · ${pedido.servicio_envio}`}</dt><dd>{moneda.format(pedido.costo_envio)} MXN</dd></div>
+          <div><dt>{modalidadesEntrega[pedido.modalidad_entrega] ?? "Envío"}{pedido.servicio_envio && ` · ${pedido.servicio_envio}`}</dt>
+            <dd>{pedido.modalidad_entrega === "recoleccion" ? "Sin cargo" : `${moneda.format(pedido.costo_envio)} MXN`}</dd></div>
           <div><dt>Total</dt><dd><strong>{pedido.total} MXN</strong></dd></div>
         </>
       )}

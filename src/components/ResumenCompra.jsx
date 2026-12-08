@@ -1,9 +1,10 @@
 import { useRef } from "react";
+import { modalidadesEntrega } from "./DestinoEnvio";
 
 const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 const importe = valor => mxn.format(Number(String(valor).replace(/^\$/, "")));
 
-export default function ResumenCompra({ items = [], total, subtotal, envio, servicio, pedido, envioPendiente = false }) {
+export default function ResumenCompra({ items = [], total, subtotal, envio, servicio, modalidad, pedido, entregaPendiente = false }) {
   const resumen = useRef(null);
 
   function imprimir() {
@@ -72,9 +73,10 @@ export default function ResumenCompra({ items = [], total, subtotal, envio, serv
         </table>}
         <dl className="pf-quote-breakdown">
           <div><dt>Subtotal de productos</dt><dd>{importe(subtotal ?? total)} MXN</dd></div>
-          {envio != null && <div><dt>Envío{servicio && ` · ${servicio}`}</dt><dd>{importe(envio)} MXN</dd></div>}
-          {envioPendiente
-            ? <div><dt>Envío</dt><dd>Pendiente de cotizar</dd></div>
+          {envio != null && <div><dt>{modalidadesEntrega[modalidad] ?? "Envío"}{servicio && ` · ${servicio}`}</dt>
+            <dd>{modalidad === "recoleccion" ? "Sin cargo" : `${importe(envio)} MXN`}</dd></div>}
+          {entregaPendiente
+            ? <div><dt>Entrega</dt><dd>Por acordar</dd></div>
             : <div><dt>{pedido ? "Total pagado" : "Total a pagar"}</dt><dd><strong>{importe(total)} MXN</strong></dd></div>}
         </dl>
       </section>

@@ -300,7 +300,7 @@ export default function Personalizar() {
     return (
       <main className="pf-page pf-success">
         <h1>¡Diseño enviado!</h1>
-        <p>Tu diseñador revisará la solicitud. Abre Mis pedidos para conversar con él y consultar tu cotización.</p>
+        <p>En Mis pedidos puedes consultar tu cotización y acordar por chat si prefieres envío, entrega local o recolección.</p>
         <Link className="pf-button pf-primary" to="/mis-pedidos">Ir a Mis pedidos</Link>
       </main>
     );

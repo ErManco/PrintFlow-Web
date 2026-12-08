@@ -22,7 +22,7 @@ export default function Pago() {
   const [direccion, setDireccion] = useState("");
   const [ubicacion, setUbicacion] = useState("");
   const admiteEnvio = carrito.every(item => Number.isSafeInteger(Number(item.id)) && Number(item.id) > 0 && !item.esPersonalizado);
-  const cotizarEnvio = admiteEnvio && entrega === "envio";
+  const coordinarEntrega = admiteEnvio && entrega === "coordinar";
 
   if (!carrito.length) return <Navigate to="/carrito" replace />;
 
@@ -36,19 +36,19 @@ export default function Pago() {
 
     setProcesando(true);
     try {
-      if (cotizarEnvio) {
+      if (coordinarEntrega) {
         const enlace = ubicacion ? enlaceValido(ubicacion) : null;
         if (ubicacion && !enlace) throw new Error("Pega un enlace válido de Google Maps.");
-        const { error } = await supabase.rpc("solicitar_envio_catalogo", {
+        const { data: pedidoId, error } = await supabase.rpc("solicitar_envio_catalogo", {
           p_destino: { codigoPostalEnvio: codigoPostal, direccionEnvio: direccion.trim() || null, ubicacionEnvio: enlace },
           p_articulos: carrito.map(item => ({
             producto_id: Number(item.id), cantidad: item.cantidad, talla: item.talla, color: item.color,
           })),
         });
         if (error) throw error;
-        mostrarNotificacion("Solicitud enviada. Revisa el costo de envío en Mis pedidos cuando esté listo.", "exito");
+        mostrarNotificacion("Abre Mis pedidos para acordar la entrega por chat.", "exito");
         await recargarPedidos();
-        navigate("/mis-pedidos", { replace: true });
+        navigate("/mis-pedidos", { replace: true, state: { pedidoId } });
         vaciarCarrito();
         return;
       }
@@ -79,7 +79,7 @@ export default function Pago() {
       
       if (data.url) window.location.href = data.url; 
     } catch (err) {
-      mostrarNotificacion((cotizarEnvio ? "No se pudo solicitar el envío. " : "Error al procesar el pago. ") + err.message, "error");
+      mostrarNotificacion((coordinarEntrega ? "No se pudo iniciar la coordinación de entrega. " : "Error al procesar el pago. ") + err.message, "error");
     } finally {
       setProcesando(false);
     }
@@ -90,27 +90,27 @@ export default function Pago() {
       <div className="catalog-header" style={{ textAlign: "center" }}><h1>Finalizar Compra</h1></div>
       <MapaCliente titulo="Tu ruta de pago" puntos={[
         { nombre: "Revisa tu compra", ruta: "/carrito", accion: "Volver al carrito" },
-        { nombre: "Elige cómo continuar", detalle: "Solicita el costo de envío o continúa al pago.", actual: true },
+        { nombre: "Elige cómo continuar", detalle: "Coordina la entrega por chat o continúa al pago sin envío.", actual: true },
         { nombre: "Consulta el estado", detalle: "Al regresar, abre Mis pedidos para revisar la confirmación." },
       ]} />
       <form onSubmit={handlePagar} style={{ background: "white", padding: "2rem", borderRadius: "16px", border: "1px solid #e5e7eb" }}>
         {admiteEnvio && (
           <fieldset className="pf-quote-fields" disabled={procesando}>
             <legend>Entrega</legend>
-            <label><input type="radio" name="entrega" value="envio" required checked={cotizarEnvio}
-              onChange={() => setEntrega("envio")} /> Cotizar envío a domicilio</label>
+            <label><input type="radio" name="entrega" value="coordinar" required checked={coordinarEntrega}
+              onChange={() => setEntrega("coordinar")} /> Acordar entrega por chat</label>
             <label><input type="radio" name="entrega" value="directo" required checked={entrega === "directo"}
               onChange={() => setEntrega("directo")} /> Continuar sin envío</label>
-            {cotizarEnvio && <DestinoEnvio codigoPostal={codigoPostal} cambiarPostal={setCodigoPostal} ubicacion={ubicacion}
+            {coordinarEntrega && <DestinoEnvio codigoPostal={codigoPostal} cambiarPostal={setCodigoPostal} ubicacion={ubicacion}
               cambiarUbicacion={setUbicacion} direccion={direccion} cambiarDireccion={setDireccion} />}
           </fieldset>
         )}
-        <ResumenCompra items={carrito} total={total} envioPendiente={admiteEnvio && entrega !== "directo"} />
-        {cotizarEnvio ? (
+        <ResumenCompra items={carrito} total={total} entregaPendiente={admiteEnvio && entrega !== "directo"} />
+        {coordinarEntrega ? (
           <>
-            <p>Puedes revisar y pagar el total con envío en Mis pedidos cuando el equipo te envíe la cotización.</p>
+            <p>Acuerda en Mis pedidos si prefieres envío, entrega local o recolección. Ahí verás el total antes de pagar.</p>
             <button type="submit" className="pf-button pf-primary pf-submit" disabled={procesando}>
-              {procesando ? "Enviando solicitud…" : "Solicitar cotización de envío"}
+              {procesando ? "Guardando pedido…" : "Continuar a Mis pedidos"}
             </button>
           </>
         ) : (!admiteEnvio || entrega === "directo") && <>

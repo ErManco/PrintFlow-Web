@@ -2,6 +2,12 @@ import { useRef, useState } from "react";
 
 const mapas = "https://www.google.com/maps";
 
+export const modalidadesEntrega = {
+  envio: "Envío por paquetería",
+  entrega_local: "Entrega local",
+  recoleccion: "Recolección",
+};
+
 export function enlaceValido(valor) {
   try {
     const url = new URL(valor);
@@ -35,7 +41,7 @@ export default function DestinoEnvio({ codigoPostal, cambiarPostal, ubicacion, c
       const query = `${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`;
       enlaceRef.current?.setCustomValidity("");
       cambiarUbicacion(`${mapas}/search/?api=1&query=${encodeURIComponent(query)}`);
-      setAviso("Ubicación añadida. Revisa el punto y confirma su código postal.");
+      setAviso("Ubicación añadida. Abre el enlace para revisar el punto.");
       setBuscando(false);
     }, () => {
       setAviso("No se pudo obtener tu ubicación. Revisa el permiso o comparte un punto de Google Maps.");
@@ -45,7 +51,7 @@ export default function DestinoEnvio({ codigoPostal, cambiarPostal, ubicacion, c
 
   return (
     <div className="pf-destino">
-      <strong>Destino del envío</strong>
+      <strong>Ubicación de referencia (opcional)</strong>
       <div className="pf-actions">
         <button type="button" className="pf-button" disabled={buscando} onClick={usarUbicacion}>
           {buscando ? "Buscando ubicación…" : "Usar mi ubicación"}
@@ -67,10 +73,10 @@ export default function DestinoEnvio({ codigoPostal, cambiarPostal, ubicacion, c
         <input type="text" autoComplete="shipping street-address" maxLength={250} value={direccion}
           onChange={event => cambiarDireccion(event.target.value)} placeholder="Calle, número, colonia y ciudad" />
       </label>
-      <label className="pf-field">Código postal de envío (México)
+      <label className="pf-field">Código postal (México, opcional)
         <input type="text" inputMode="numeric" autoComplete="shipping postal-code" pattern="[0-9]{5}" maxLength={5}
-          value={codigoPostal} onChange={event => cambiarPostal(event.target.value)} required />
-        <small>El equipo usará el código postal para cotizar el envío.</small>
+          value={codigoPostal} onChange={event => cambiarPostal(event.target.value)} />
+        <small>El equipo puede verificar la ubicación y acordar contigo la entrega por chat.</small>
       </label>
     </div>
   );

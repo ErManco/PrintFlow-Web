@@ -10,7 +10,7 @@ import DesgloseCotizacion from "../components/DesgloseCotizacion";
 import { EnlaceDestino } from "../components/DestinoEnvio";
 import ResumenCompra from "../components/ResumenCompra";
 import { supabase } from "../lib/supabase";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 function MisPedidos() {
   const { pedidos, cargandoPedidos, recargarPedidos } = usePedidos();
@@ -20,7 +20,8 @@ function MisPedidos() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams(); 
   
-  const [pedidoAbiertoId, setPedidoAbiertoId] = useState(null);
+  const { state } = useLocation();
+  const [pedidoAbiertoId, setPedidoAbiertoId] = useState(state?.pedidoId ?? null);
   const [mostrarDiseno, setMostrarDiseno] = useState(null);
   const [procesandoPago, setProcesandoPago] = useState(false);
   const modalAbierto = pedidos.find(p => p.id === pedidoAbiertoId && p.cliente_id === user?.id);
@@ -211,7 +212,8 @@ function MisPedidos() {
               <div style={{ background: "#f0fdf4", padding: "1.5rem", borderRadius: "12px", marginBottom: "1.5rem", border: "1px solid #10b981", textAlign: "center" }}>
                 <h3 style={{ color: "#065f46", marginBottom: "0.5rem" }}>¡Tienes una propuesta!</h3>
                 <ResumenCompra items={modalAbierto.items} total={modalAbierto.total}
-                  subtotal={modalAbierto.subtotal_cotizacion} envio={modalAbierto.costo_envio} servicio={modalAbierto.servicio_envio} />
+                  subtotal={modalAbierto.subtotal_cotizacion} envio={modalAbierto.costo_envio}
+                  servicio={modalAbierto.servicio_envio} modalidad={modalAbierto.modalidad_entrega} />
                 <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap" }}>
                   <button onClick={() => handlePagarCotizacion(modalAbierto.id, "stripe")} disabled={procesandoPago} style={{ padding: "0.6rem 1rem", background: "#635bff", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>💳 Stripe</button>
                   <button onClick={() => handlePagarCotizacion(modalAbierto.id, "paypal")} disabled={procesandoPago} style={{ padding: "0.6rem 1rem", background: "#0070ba", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>🅿️ PayPal</button>
@@ -223,15 +225,16 @@ function MisPedidos() {
 
             {modalAbierto.pago_estado === "pagado" && modalAbierto.estado !== "Cancelado" && (
               <ResumenCompra pedido={modalAbierto} items={modalAbierto.items} total={modalAbierto.total}
-                subtotal={modalAbierto.subtotal_cotizacion} envio={modalAbierto.costo_envio} servicio={modalAbierto.servicio_envio} />
+                subtotal={modalAbierto.subtotal_cotizacion} envio={modalAbierto.costo_envio}
+                servicio={modalAbierto.servicio_envio} modalidad={modalAbierto.modalidad_entrega} />
             )}
 
             {modalAbierto.pago_estado === "revision_cotizacion" && (
               <div style={{ background: "#fffbeb", padding: "1rem", borderRadius: "12px", border: "1px solid #f59e0b", marginBottom: "1.5rem", textAlign: "center", color: "#92400e" }}>
                 <p style={{ margin: 0, fontWeight: "bold" }}>
-                  {modalAbierto.destino_envio ? "Estamos cotizando el envío de tu compra." : "Tu diseño está en revisión."}
+                  {modalAbierto.destino_envio ? "Tu pedido está listo para coordinar la entrega." : "Tu diseño está en revisión."}
                 </p>
-                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>Usa el chat para comunicarte con el equipo mientras preparamos tu cotización.</p>
+                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>Acuerda por chat si prefieres envío, entrega local o recolección.</p>
               </div>
             )}
 
