@@ -10,15 +10,18 @@ function AccesoSoporte({ usuarioId }) {
   useEffect(() => {
     const controlador = new AbortController();
     supabase.rpc("soporte_puede_administrar").abortSignal(controlador.signal).then(({ data, error }) => {
-      if (!controlador.signal.aborted) setEstado(error ? "error" : data ? "permitido" : "denegado");
+      if (controlador.signal.aborted) return;
+      if (error?.code === "PGRST202" || error?.code === "42883") setEstado("sin-migracion");
+      else setEstado(error ? "error" : data ? "permitido" : "denegado");
     });
     return () => controlador.abort();
   }, []);
 
   if (estado === "permitido") return <BandejaSoporte usuarioId={usuarioId} />;
   if (estado === "cargando") return <p role="status">Comprobando permisos…</p>;
-  if (estado === "error") return <p role="alert">No se pudo abrir la bandeja. Comprueba que la migración de soporte esté aplicada en Supabase.</p>;
-  return <p role="alert">Tu cuenta necesita el permiso de soporte en Supabase para abrir la bandeja.</p>;
+  if (estado === "sin-migracion") return <p role="alert">La función de soporte no está disponible. Aplica la migración 20261207000000_soporte_en_vivo.sql en el proyecto Supabase que usa PrintFlow y vuelve a abrir esta página.</p>;
+  if (estado === "error") return <p role="alert">No se pudo comprobar el acceso a la bandeja. Revisa la conexión con Supabase y recarga la página.</p>;
+  return <p role="alert">La bandeja está instalada. Asigna el permiso de soporte a esta cuenta de administrador siguiendo la sección «Soporte en vivo» del README.</p>;
 }
 
 export default function AdminSoporte() {

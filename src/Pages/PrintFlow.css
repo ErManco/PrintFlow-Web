@@ -109,6 +109,9 @@
   gap: .4rem;
   margin-top: .7rem;
 }
+.pf-pattern-mode { margin-top: .75rem; padding: .65rem; border: 1px solid #dccbea; border-radius: .6rem; background: #faf3ff; }
+.pf-pattern-mode strong { display: block; margin-bottom: .45rem; font-size: .85rem; }
+.pf-pattern-mode .pf-button[aria-pressed="true"] { background: #563389; border-color: #563389; color: white; }
 .pf-library-item {
   display: grid;
   justify-items: center;

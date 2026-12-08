@@ -8,6 +8,8 @@ export const patrones = [
   ["ondas", "Ondas", "≋"], ["destellos", "Destellos", "✦"], ["reticula", "Retícula", "▤"],
 ];
 
+export const esPatronCompleto = elemento => elemento?.tipo === "patron" && elemento.cobertura === "prenda";
+
 export function nombreDeCapa(elemento) {
   if (elemento.tipo === "texto") return elemento.contenido || "Texto vacío";
   if (elemento.tipo === "imagen") return elemento.nombre || "Imagen";
@@ -24,7 +26,7 @@ const rutas = {
   rayo: "M55 2 18 58h28L36 98l46-57H55L67 2Z",
 };
 
-export function dibujarEstampa(ctx, elemento, size) {
+export function dibujarEstampa(ctx, elemento, size, baldosa = false) {
   ctx.save();
   ctx.scale(size / 100, size / 100);
   ctx.translate(-50, -50);
@@ -35,9 +37,9 @@ export function dibujarEstampa(ctx, elemento, size) {
     return;
   }
 
-  const recorte = new Path2D();
-  recorte.roundRect(0, 0, 100, 100, 8);
-  ctx.clip(recorte);
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 100, 100, baldosa ? 0 : 8);
+  ctx.clip();
   ctx.fillRect(0, 0, 100, 100);
   ctx.fillStyle = elemento.colorSecundario || "#fff0b5";
   ctx.strokeStyle = ctx.fillStyle;
@@ -46,10 +48,10 @@ export function dibujarEstampa(ctx, elemento, size) {
     for (let j = 0; j <= 5; j++) {
       const x = 10 + i * 20;
       const y = 10 + j * 20;
-      if (elemento.estilo === "cuadros" && (i + j) % 2 === 0) ctx.fillRect(x - 10, y - 10, 20, 20);
+      if (elemento.estilo === "cuadros" && (i + j) % 2 === 0) ctx.fillRect(i * 25, j * 25, 25, 25);
       if (elemento.estilo === "puntos") {
         ctx.beginPath();
-        ctx.arc(x + (j % 2) * 10, y, 4.5, 0, Math.PI * 2);
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
       if (elemento.estilo === "destellos") {
@@ -66,10 +68,10 @@ export function dibujarEstampa(ctx, elemento, size) {
     ctx.beginPath();
     if (elemento.estilo === "rayas") {
       ctx.lineWidth = 8;
-      ctx.moveTo(-10, offset * 2 - 115);
-      ctx.lineTo(110, offset * 2 + 8);
-      ctx.moveTo(-10, offset * 2 - 95);
-      ctx.lineTo(110, offset * 2 + 28);
+      ctx.moveTo(-10, offset - 110);
+      ctx.lineTo(110, offset + 10);
+      ctx.moveTo(-10, offset - 10);
+      ctx.lineTo(110, offset + 110);
     } else if (elemento.estilo === "ondas") {
       ctx.moveTo(0, offset);
       for (let x = 0; x < 100; x += 25) ctx.bezierCurveTo(x + 6, offset - 11, x + 18, offset + 11, x + 25, offset);
@@ -82,5 +84,23 @@ export function dibujarEstampa(ctx, elemento, size) {
     }
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+export function dibujarPatronCompleto(ctx, elemento, ancho, alto) {
+  const tile = ctx.canvas.ownerDocument.createElement("canvas");
+  tile.width = tile.height = 200;
+  const dibujo = tile.getContext("2d");
+  dibujo.translate(100, 100);
+  dibujarEstampa(dibujo, elemento, 200, true);
+  const tamano = Math.min(300, Math.max(40, elemento.tamano ?? 118));
+  const anchoTile = ancho / Math.max(1, Math.round(ancho / (alto * tamano / 250)));
+  const motivo = ctx.createPattern(tile, "repeat");
+  if (!motivo) return;
+  motivo.setTransform(new DOMMatrix().scale(anchoTile / 200, anchoTile / 200));
+  ctx.save();
+  ctx.globalAlpha = (elemento.opacidad ?? 100) / 100;
+  ctx.fillStyle = motivo;
+  ctx.fillRect(0, 0, ancho, alto);
   ctx.restore();
 }

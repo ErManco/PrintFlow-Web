@@ -1,6 +1,6 @@
 ﻿import { useEffect, useRef } from "react";
 import { playeraMesh } from "./playeraMesh";
-import { dibujarEstampa } from "./estampados";
+import { dibujarEstampa, dibujarPatronCompleto, esPatronCompleto } from "./estampados";
 import { capaContinua, superficies } from "./superficies";
 
 const vertexSource = `
@@ -116,7 +116,17 @@ function paintDesign(canvas, elementos, images) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  const fondo = elementos.find(esPatronCompleto);
+  if (fondo) {
+    for (const { x, y, ancho, alto } of superficies) {
+      ctx.save();
+      ctx.translate(x, y);
+      dibujarPatronCompleto(ctx, fondo, ancho, alto);
+      ctx.restore();
+    }
+  }
   elementos.forEach((original, index) => {
+    if (esPatronCompleto(original)) return;
     const elemento = capaContinua(original);
     const zona = superficies.find(s => s.id === elemento.superficie);
     if (!zona) return;

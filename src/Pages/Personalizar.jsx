@@ -8,7 +8,7 @@ import Playera from "../components/Playera";
 import LienzoEstampado from "../components/LienzoEstampado";
 import { capaContinua, cortes, superficies } from "../components/superficies";
 import Estampa from "../components/Estampa";
-import { figuras, nombreDeCapa, patrones } from "../components/estampados";
+import { esPatronCompleto, figuras, nombreDeCapa, patrones } from "../components/estampados";
 import "./PrintFlow.css";
 
 const claveBorrador = "printflow-borrador";
@@ -63,6 +63,7 @@ export default function Personalizar() {
   const [vistaPlana, setVistaPlana] = useState(false);
   const [colocando, setColocando] = useState(false);
   const [biblioteca, setBiblioteca] = useState(null);
+  const [coberturaNueva, setCoberturaNueva] = useState("prenda");
   const [pasoActivo, setPasoActivo] = useState(() => borrador.elementos?.length ? "diseno" : "color");
   const colorRef = useRef(null);
   const disenoRef = useRef(null);
@@ -75,6 +76,7 @@ export default function Personalizar() {
   const solicitudActiva = useRef(false);
   const capas = corte === "sin-mangas" ? elementos.filter(el => el.superficie === "cuerpo") : elementos;
   const activo = capas.find(el => el.id === idActivo);
+  const patronCompleto = esPatronCompleto(activo);
   const conContenido = el => el.tipo !== "texto" || Boolean(el.contenido.trim());
   const tieneDiseno = capas.some(conContenido);
   const nivelActivo = capas.indexOf(activo);
@@ -93,7 +95,7 @@ export default function Personalizar() {
     return () => window.clearTimeout(temporizador);
   }, [colorPlayera, elementos, talla, cantidad, corte, enviado]);
 
-  const guia = colocando && activo && !vistaPlana ? "Pulsa sobre la tela para colocar la capa seleccionada. Puedes girar la prenda con el deslizador." : {
+  const guia = patronCompleto ? "El patrón cubre el cuerpo y las mangas disponibles. Gira la prenda para revisar la cobertura y añade texto o imágenes encima." : colocando && activo && !vistaPlana ? "Pulsa sobre la tela para colocar la capa seleccionada. Puedes girar la prenda con el deslizador." : {
     color: "Elige el corte y el color. La prenda se actualiza al instante.",
     diseno: activo
       ? vistaPlana ? "Arrastra la capa o haz clic en otro punto del mapa para colocarla. Los bordes laterales del contorno se unen." : "Gira la prenda para ver tu diseño. Abre Mapa de impresión para mover la capa por el contorno o las mangas."
@@ -119,6 +121,7 @@ export default function Personalizar() {
 
   function seleccionarElemento(id) {
     setIdActivo(id);
+    setColocando(false);
     const capa = capas.find(el => el.id === id);
     if (capa) enfocarEstampado(capa.superficie, capa.x);
   }
@@ -131,9 +134,21 @@ export default function Personalizar() {
   function agregarElemento(datos) {
     const id = crypto.randomUUID();
     const capa = { id, superficie: zona, x: zona === "cuerpo" ? ((angulo + 180) % 360) / 3.6 : 50, y: 37, ...datos };
-    setElementos(prev => [...prev, capa]);
+    setElementos(prev => esPatronCompleto(capa) ? [capa, ...prev.filter(el => !esPatronCompleto(el))] : [...prev, capa]);
     setIdActivo(id);
-    enfocarEstampado(capa.superficie, capa.x);
+    if (esPatronCompleto(capa)) {
+      setColocando(false);
+      setPasoActivo("diseno");
+    } else enfocarEstampado(capa.superficie, capa.x);
+  }
+
+  function cambiarCobertura(cobertura) {
+    const capa = { ...activo, cobertura };
+    setColocando(false);
+    setElementos(prev => cobertura === "prenda"
+      ? [{ ...capa, superficie: "cuerpo" }, ...prev.filter(el => el.id !== capa.id && !esPatronCompleto(el))]
+      : prev.map(el => el.id === capa.id ? capa : el));
+    setPasoActivo("diseno");
   }
 
   function duplicarCapa() {
@@ -143,7 +158,7 @@ export default function Personalizar() {
 
   function moverCapa(pasos) {
     const destino = capas[nivelActivo + pasos];
-    if (!destino) return;
+    if (!destino || esPatronCompleto(destino)) return;
     setElementos(prev => {
       const siguiente = [...prev];
       const origen = prev.findIndex(el => el.id === activo.id);
@@ -192,7 +207,7 @@ export default function Personalizar() {
   }
 
   function colocar(superficie, x, y, id = activo?.id, ajustarVista = true) {
-    if (!id) {
+    if (!id || esPatronCompleto(capas.find(el => el.id === id))) {
       setZona(superficie);
       return;
     }
@@ -303,13 +318,13 @@ export default function Personalizar() {
               <button type="button" aria-pressed={!vistaPlana} onClick={() => setVistaPlana(false)}>Playera 3D</button>
               <button type="button" aria-pressed={vistaPlana} onClick={() => { setVistaPlana(true); setColocando(false); setPasoActivo("diseno"); }}>Mapa de impresión</button>
             </div>
-            {activo && !vistaPlana && <button type="button" aria-pressed={colocando} onClick={() => setColocando(!colocando)}>Colocar en 3D</button>}
+            {activo && !patronCompleto && !vistaPlana && <button type="button" aria-pressed={colocando} onClick={() => setColocando(!colocando)}>Colocar en 3D</button>}
             <button type="button" className="pf-edit-preview" onClick={() => irAPaso(
               pasoActivo === "vista" && tieneDiseno ? "cotizacion" : "diseno"
             )}>{pasoActivo === "vista" && tieneDiseno ? "Continuar a cotización" : "Editar estampado"}</button>
           </div>
           {vistaPlana ? mapa : <Playera color={colorPlayera} elementos={capas} corte={corte} modo3D angulo={angulo}
-            cambiarAngulo={setAngulo} alternativa={mapa} controles colocarEnPrenda={colocando && activo ? punto => {
+            cambiarAngulo={setAngulo} alternativa={mapa} controles colocarEnPrenda={colocando && activo && !patronCompleto ? punto => {
               colocar(punto.superficie, punto.x, punto.y, activo.id, false);
               setColocando(false);
             } : undefined} />}
@@ -365,11 +380,22 @@ export default function Personalizar() {
               <strong>{leyendoImagen ? "Abriendo imagen…" : "Subir o arrastrar una imagen"}</strong>
               <small>PNG, JPG o WebP · Hasta 2 MB</small>
             </label>
+            {biblioteca === "patron" && (
+              <div className="pf-pattern-mode">
+                <strong>¿Dónde se aplica el patrón?</strong>
+                <div className="pf-actions" role="group" aria-label="Cobertura del nuevo estampado">
+                  <button type="button" className="pf-button" aria-pressed={coberturaNueva === "prenda"} onClick={() => setCoberturaNueva("prenda")}>Toda la playera</button>
+                  <button type="button" className="pf-button" aria-pressed={coberturaNueva === "parche"} onClick={() => setCoberturaNueva("parche")}>Parche movible</button>
+                </div>
+                <small>{coberturaNueva === "prenda" ? "El patrón se repite en toda la tela y queda debajo de las otras capas. Elegir otro patrón reemplaza el fondo." : "Coloca un recuadro estampado y muévelo como una imagen."}</small>
+              </div>
+            )}
             {biblioteca && (
               <div className="pf-art-library" role="group" aria-label={biblioteca === "figura" ? "Figuras disponibles" : "Estampados disponibles"}>
                 {bibliotecas[biblioteca].map(([estilo, nombre]) => (
                   <button className="pf-library-item" key={estilo} type="button" onClick={() => agregarElemento({
                     tipo: biblioteca, estilo, tamano: biblioteca === "figura" ? 65 : 118, ...coloresEstampa,
+                    ...(biblioteca === "patron" && coberturaNueva === "prenda" ? { superficie: "cuerpo", cobertura: "prenda" } : {}),
                   })}>
                     <Estampa elemento={{ tipo: biblioteca, estilo, ...coloresEstampa }} />
                     {nombre}
@@ -385,6 +411,7 @@ export default function Personalizar() {
                     <li key={el.id}><button type="button" aria-pressed={el.id === idActivo} onClick={() => seleccionarElemento(el.id)}>
                       <span aria-hidden="true">{{ texto: "T", imagen: "▧", figura: "◈", patron: "▦" }[el.tipo]}</span>
                       {nombreDeCapa(el)}
+                      {esPatronCompleto(el) && " · Fondo completo"}
                     </button></li>
                   ))}
                 </ul>
@@ -392,6 +419,14 @@ export default function Personalizar() {
             )}
             {activo && (
               <div className="pf-layer-controls">
+                {activo.tipo === "patron" && (
+                  <label className="pf-field">Cobertura del estampado
+                    <select value={patronCompleto ? "prenda" : "parche"} onChange={event => cambiarCobertura(event.target.value)}>
+                      <option value="prenda">Toda la playera</option>
+                      <option value="parche">Parche movible</option>
+                    </select>
+                  </label>
+                )}
                 {activo.tipo === "texto" && (
                   <>
                     <label className="pf-field">Texto
@@ -421,11 +456,11 @@ export default function Personalizar() {
                     )}
                   </div>
                 )}
-                <label className="pf-field">Tamaño
-                  <input type="range" min={activo.tipo === "texto" ? 12 : 30} max={activo.tipo === "texto" ? 60 : 160}
+                <label className="pf-field">{patronCompleto ? "Escala de repetición" : "Tamaño"}
+                  <input type="range" min={patronCompleto ? 40 : activo.tipo === "texto" ? 12 : 30} max={patronCompleto ? 300 : activo.tipo === "texto" ? 60 : 160}
                     value={activo.tamano} onChange={event => actualizarElemento(activo.id, { tamano: Number(event.target.value) })} />
                 </label>
-                <div className="pf-actions">
+                {!patronCompleto && <div className="pf-actions">
                   <label className="pf-field">Superficie
                     <select value={activo.superficie} onChange={event => colocar(event.target.value, 50, 40)}>
                       {superficies.filter(s => corte !== "sin-mangas" || s.id === "cuerpo").map(s => (
@@ -439,22 +474,22 @@ export default function Personalizar() {
                   <label className="pf-field">Vertical
                     <input type="range" min="0" max="100" value={Math.round(activo.y)} onChange={event => mover(activo.id, activo.x, Number(event.target.value))} />
                   </label>
-                </div>
+                </div>}
                 <div className="pf-actions">
-                  <label className="pf-field">Rotación · {activo.rotacion || 0}°
+                  {!patronCompleto && <label className="pf-field">Rotación · {activo.rotacion || 0}°
                     <input type="range" min="-180" max="180" value={activo.rotacion || 0}
                       onChange={event => actualizarElemento(activo.id, { rotacion: Number(event.target.value) })} />
-                  </label>
+                  </label>}
                   <label className="pf-field">Opacidad · {activo.opacidad ?? 100}%
                     <input type="range" min="10" max="100" value={activo.opacidad ?? 100}
                       onChange={event => actualizarElemento(activo.id, { opacidad: Number(event.target.value) })} />
                   </label>
                 </div>
-                <div className="pf-actions pf-layer-actions">
+                {!patronCompleto && <div className="pf-actions pf-layer-actions">
                   <button type="button" className="pf-button" onClick={duplicarCapa}>Duplicar</button>
                   <button type="button" className="pf-button" disabled={nivelActivo === capas.length - 1} onClick={() => moverCapa(1)}>Subir capa</button>
-                  <button type="button" className="pf-button" disabled={nivelActivo === 0} onClick={() => moverCapa(-1)}>Bajar capa</button>
-                </div>
+                  <button type="button" className="pf-button" disabled={nivelActivo === 0 || esPatronCompleto(capas[nivelActivo - 1])} onClick={() => moverCapa(-1)}>Bajar capa</button>
+                </div>}
                 <button className="pf-remove" type="button" onClick={() => {
                   setElementos(prev => prev.filter(el => el.id !== idActivo));
                   seleccionarElemento(null);

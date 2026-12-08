@@ -1,15 +1,20 @@
 import { useEffect, useRef } from "react";
-import { dibujarEstampa } from "./estampados";
+import { dibujarEstampa, dibujarPatronCompleto } from "./estampados";
 
-export default function Estampa({ elemento, style }) {
+export default function Estampa({ elemento, style, superficie }) {
   const ref = useRef(null);
   useEffect(() => {
     const ctx = ref.current.getContext("2d");
-    ctx.clearRect(0, 0, 256, 256);
+    const { width, height } = ref.current;
+    ctx.clearRect(0, 0, width, height);
+    if (superficie) {
+      dibujarPatronCompleto(ctx, elemento, width, height);
+      return;
+    }
     ctx.save();
     ctx.translate(128, 128);
     dibujarEstampa(ctx, elemento, 256);
     ctx.restore();
-  }, [elemento]);
-  return <canvas ref={ref} width={256} height={256} style={style} aria-hidden="true" />;
+  }, [elemento, superficie]);
+  return <canvas ref={ref} width={superficie?.ancho || 256} height={superficie?.alto || 256} style={style} aria-hidden="true" />;
 }

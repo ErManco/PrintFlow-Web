@@ -1,5 +1,5 @@
-const segmentos = 64;
-const filas = 56;
+const segmentos = 80;
+const filas = 68;
 const vuelta = Math.PI * 2;
 const exterior = 0;
 const manga = 1;
@@ -7,12 +7,12 @@ const ribete = 2;
 const interior = 3;
 
 const perfilCuerpo = [
-  [1.39, .233, .182], [1.32, .365, .201], [1.25, .515, .241], [1.10, .568, .275],
-  [.87, .559, .294], [.66, .537, .275], [.45, .526, .254], [.23, .53, .242],
-  [0, .541, .244], [-.22, .553, .252], [-.42, .554, .257],
+  [1.39, .237, .190], [1.34, .359, .223], [1.26, .532, .251], [1.14, .603, .273],
+  [.94, .600, .293], [.71, .570, .285], [.48, .548, .260], [.25, .559, .237],
+  [.01, .575, .228], [-.21, .582, .234], [-.42, .575, .246],
 ];
 const sisas = [-1, 1].map(lado => ({
-  lado, primera: lado === 1 ? 9 : 41, ultima: lado === 1 ? 23 : 55, arriba: 9, abajo: 22,
+  lado, primera: lado === 1 ? 10 : 50, ultima: lado === 1 ? 30 : 70, arriba: 10, abajo: 27,
 }));
 
 function perfil(v) {
@@ -32,18 +32,20 @@ function puntoCuerpo(u, v, forro = false) {
   const cos = Math.cos(a);
   const sin = Math.sin(a);
   const [y, ancho, fondo] = perfil(v);
-  const cuello = (Math.max(0, cos) ** 1.4 * .159 + Math.max(0, -cos) * .018) * Math.max(0, 1 - 3.8 * v) ** 2;
+  const cuello = (Math.max(0, cos) ** 1.6 * .179 + Math.max(0, -cos) * .034) * Math.max(0, 1 - 3.9 * v) ** 2;
+  const rib = forro ? 0 : .013 * Math.exp(-((v - .023) ** 2) / .00024);
   // Los pliegues nacen debajo de la sisa y cerca del ruedo; el pecho conserva una superficie amplia.
-  const axila = Math.sin(13 * v + 3 * sin) * .033 * Math.exp(-((v - .46) ** 2) / .023) * Math.abs(sin) ** 5;
-  const caida = Math.sin(7 * a + 1.4 * v) * .015 * v ** 1.3
-    + Math.sin(3 * a - 4 * v + .6) * .012 * v ** 2;
-  const borde = Math.sin(3 * a + .5) * .011 + Math.sin(5 * a - .8) * .006;
+  const axila = Math.sin(18 * v + 3.6 * sin) * .040 * Math.exp(-((v - .49) ** 2) / .014) * Math.abs(sin) ** 4;
+  const lateral = Math.exp(-((Math.abs(sin) - .73) ** 2) / .041);
+  const caida = Math.sin(6 * a + 2.8 * v) * .034 * v ** 1.7
+    + Math.sin(28 * v + 9 * sin) * .018 * lateral * Math.exp(-((v - .74) ** 2) / .042);
+  const borde = Math.sin(3 * a + .5) * .014 + Math.sin(5 * a - .8) * .006;
   const espesor = forro ? .009 : 0;
-  const frente = Math.sign(cos) * Math.abs(cos) ** .78;
+  const frente = cos * (1 + .25 * sin ** 2);
   return [
-    sin * (ancho + caida + axila - espesor),
-    y - cuello + borde * v ** 5,
-    frente * (fondo + caida + axila - espesor),
+    sin * (ancho + caida + axila - espesor + rib),
+    y - cuello + borde * v ** 5 + rib * .3,
+    frente * (fondo + caida + axila - espesor + rib),
   ];
 }
 
@@ -75,7 +77,7 @@ export function playeraMesh(corte = "manga-corta") {
       const a = (u * segmentos - (primera + ultima) / 2) / ancho;
       const b = (v * filas - (arriba + abajo) / 2) / alto;
       const peso = Math.max(0, Math.min(1, (1.72 - Math.max(Math.abs(a), Math.abs(b))) / .72));
-      const redondeo = sinMangas ? .44 : .33;
+      const redondeo = sinMangas ? .47 : .38;
       angulo += a * (Math.sqrt(1 - redondeo * Math.min(1, b ** 2)) - 1) * peso * ancho / segmentos;
       altura += b * (Math.sqrt(1 - redondeo * Math.min(1, a ** 2)) - 1) * peso * alto / filas;
     }
@@ -131,19 +133,20 @@ export function playeraMesh(corte = "manga-corta") {
       const inicio = cuerpo(i / segmentos, j / filas, forro);
       const arriba = 1 - 2 * (j - sisa.arriba) / (sisa.abajo - sisa.arriba);
       const delante = -sisa.lado * (2 * (i - sisa.primera) / (sisa.ultima - sisa.primera) - 1);
-      const radio = .177 + .005 * Math.cos(u * vuelta * 3 + .42) - (forro ? .009 : 0);
+      const labio = forro ? 0 : .005 * Math.exp(-((v - .966) ** 2) / .0005);
+      const radio = .178 + .008 * Math.cos(u * vuelta * 3 + .42) - (forro ? .010 : 0) + labio;
       const a = Math.atan2(delante, arriba);
       const punta = [
-        sisa.lado * (.758 + .86 * Math.cos(a) * radio),
-        .625 + .51 * Math.cos(a) * radio,
-        Math.sin(a) * radio * .96 + .028,
+        sisa.lado * (.790 + .91 * Math.cos(a) * radio),
+        .688 + .42 * Math.cos(a) * radio,
+        Math.sin(a) * radio * .90 + .071,
       ];
       const salida = interpolar(inicio, punta, v);
       const onda = Math.sin(Math.PI * v);
-      const pliegue = Math.sin(a * 3 + 4 * v) * onda * .014;
-      salida[0] += sisa.lado * (.063 * onda + pliegue * Math.cos(a));
-      salida[1] += (.054 * Math.cos(a) - .016) * onda;
-      salida[2] += (.017 + pliegue) * Math.sin(a) * onda;
+      const pliegue = Math.sin(a * 3 + 5 * v) * onda * .023;
+      salida[0] += sisa.lado * (.040 * onda + pliegue * Math.cos(a));
+      salida[1] += (.061 * Math.cos(a) - .024) * onda;
+      salida[2] += (.028 + pliegue) * Math.sin(a) * onda;
       return salida;
     }
     const materialManga = sisa.lado === 1 ? manga : 4;
