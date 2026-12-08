@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase, urlImagenChatPedido } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
+import { useNotificaciones } from "../context/NotificacionesContext";
 import { usePedidos } from "../context/PedidosContext";
 
 const AVISO_DISENO = "El cliente actualizó el diseño vigente de la cotización.";
@@ -8,12 +9,14 @@ const FORMATOS_PROPUESTA = { "image/png": "png", "image/jpeg": "jpg", "image/web
 
 function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigente }) {
   const { user } = useAuth();
+  const { mostrarNotificacion } = useNotificaciones();
   const { recargarPedidos } = usePedidos();
   const esAdmin = user.role === "admin";
   const [mensajes, setMensajes] = useState([]);
   const [texto, setTexto] = useState("");
   const [subiendo, setSubiendo] = useState(false);
   const [archivoPropuesta, setArchivoPropuesta] = useState(null);
+  const [propuestaPorConfirmar, setPropuestaPorConfirmar] = useState(null);
   const [aceptando, setAceptando] = useState(false);
   const [errorChat, setErrorChat] = useState("");
   const [imagenAmpliada, setImagenAmpliada] = useState(null); 
@@ -49,13 +52,12 @@ function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigen
 
           const { data } = await supabase.from("profiles").select("nombre").eq("id", payload.new.emisor_id).single();
           if (!activo) return;
-          const nombreEmisor = data?.nombre || "Usuario";
 
           setMensajes((prev) => {
             const existe = prev.find((m) => m.id === payload.new.id);
             if (existe) return prev;
 
-            return [...prev, { ...payload.new, emisor: { nombre: nombreEmisor } }];
+            return [...prev, { ...payload.new, emisor: data }];
           });
         }
       )
@@ -112,20 +114,21 @@ function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigen
     }
   };
 
-  const aceptarPropuesta = async (mensajeId) => {
-    if (!window.confirm("¿Usar esta propuesta como diseño vigente de tu cotización?")) return;
+  const aceptarPropuesta = async () => {
+    if (aceptando || !propuestaPorConfirmar || bloqueado || !admitePropuestas) return;
     setAceptando(true);
-    setErrorChat("");
     try {
       const { error } = await supabase.rpc("aceptar_propuesta_diseno", {
         p_pedido_id: pedidoId,
-        p_mensaje_id: mensajeId,
+        p_mensaje_id: propuestaPorConfirmar,
       });
       if (error) throw error;
+      setPropuestaPorConfirmar(null);
+      mostrarNotificacion("Has actualizado el diseño de tu cotización.", "exito");
       await recargarPedidos();
     } catch (error) {
       console.error("Error al aceptar la propuesta:", error);
-      setErrorChat("No se pudo actualizar el diseño. Revisa si la cotización sigue abierta.");
+      mostrarNotificacion("No se pudo actualizar el diseño. Revisa si la cotización sigue abierta.", "error");
     } finally {
       setAceptando(false);
     }
@@ -146,20 +149,21 @@ function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigen
             const propuesta = msg.propuesta_diseno_path;
             const vigente = propuesta && propuesta === disenoVigente;
             const imagen = propuesta ? urlImagenChatPedido(propuesta) : msg.imagen_url;
-            const esAviso = !propuesta && (msg.mensaje === AVISO_DISENO || msg.mensaje?.includes("ha sido cancelado") || msg.mensaje?.includes("ha cancelado este pedido") || msg.mensaje?.includes("ha rechazado la cotización"));
+            const avisoDiseno = !propuesta && msg.mensaje === AVISO_DISENO;
+            const esAviso = !propuesta && (avisoDiseno || msg.mensaje?.includes("ha sido cancelado") || msg.mensaje?.includes("ha cancelado este pedido") || msg.mensaje?.includes("ha rechazado la cotización"));
 
             if (esAviso) {
               return (
                 <div key={msg.id} style={{ alignSelf: "center", maxWidth: "90%", background: "#fef3c7", color: "#92400e", padding: "0.75rem 1rem", borderRadius: "8px", fontSize: "0.85rem", textAlign: "center", border: "1px solid #fcd34d", margin: "0.5rem 0" }}>
-                  {msg.mensaje}
+                  {avisoDiseno && esMio ? "Has actualizado el diseño de tu cotización." : msg.mensaje}
                 </div>
               );
             }
 
             return (
               <div key={msg.id} style={{ alignSelf: esMio ? "flex-end" : "flex-start", maxWidth: "80%" }}>
-                <span style={{ fontSize: "0.7rem", color: "#9ca3af", display: "block", textAlign: esMio ? "right" : "left", marginBottom: "2px" }}>
-                  {esMio ? "Tú" : (msg.emisor?.nombre || "Usuario")}
+                <span style={{ fontSize: "0.75rem", color: "#4b5563", display: "block", textAlign: esMio ? "right" : "left", marginBottom: "2px" }}>
+                  {esMio ? "Tú" : esAdmin ? (msg.emisor?.nombre || "Cliente") : "Administrador"}
                 </span>
                 <div style={{ background: esMio ? "#4f46e5" : "white", color: esMio ? "white" : "#111827", padding: "0.75rem", borderRadius: "12px", borderBottomRightRadius: esMio ? "2px" : "12px", borderBottomLeftRadius: esMio ? "12px" : "2px", border: esMio ? "none" : "1px solid #e5e7eb" }}>
                   {propuesta && <strong>{vigente ? "Diseño vigente" : "Propuesta de diseño"}</strong>}
@@ -170,7 +174,7 @@ function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigen
                   )}
                   {msg.mensaje && <p style={{ margin: 0, fontSize: "0.9rem" }}>{msg.mensaje}</p>}
                   {propuesta && !vigente && !esAdmin && admitePropuestas && !bloqueado && (
-                    <button type="button" className="btn-ver-detalle" disabled={aceptando} onClick={() => aceptarPropuesta(msg.id)}>
+                    <button type="button" className="btn-ver-detalle" disabled={aceptando} onClick={() => setPropuestaPorConfirmar(msg.id)}>
                       Usar este diseño
                     </button>
                   )}
@@ -208,6 +212,20 @@ function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigen
           </form>
         )}
       </div>
+
+      {propuestaPorConfirmar && admitePropuestas && !bloqueado && (
+        <div role="group" aria-label="Confirmar cambio de diseño" style={{ marginTop: "0.5rem", padding: "0.75rem", background: "#f5f3ff", border: "1px solid #c4b5fd", borderRadius: "8px" }}>
+          <p role="status" style={{ margin: "0 0 0.5rem" }}>¿Usar esta propuesta como diseño vigente de tu cotización?</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+            <button type="button" className="btn-ver-detalle" disabled={aceptando} onClick={aceptarPropuesta}>
+              {aceptando ? "Guardando…" : "Confirmar diseño"}
+            </button>
+            <button type="button" className="btn-ver-detalle" disabled={aceptando} onClick={() => setPropuestaPorConfirmar(null)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
 
       {esAdmin && admitePropuestas && !bloqueado && (
         <form onSubmit={(e) => handleEnviar(e, archivoPropuesta, true)} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", padding: "0.75rem 0" }}>
