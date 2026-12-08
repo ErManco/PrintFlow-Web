@@ -32,6 +32,7 @@ const fragmentSource = `
   uniform sampler2D printMap;
   uniform sampler2D mapaTela;
   uniform bool telaGLB;
+  uniform bool usaPaleta;
   varying vec3 outward;
   varying vec2 cloth;
   varying vec2 telaUV;
@@ -55,13 +56,13 @@ const fragmentSource = `
       y = clamp(y, minimo.y + margen.y, maximo.y - margen.y);
       vec2 uv = vec2(x, y);
       vec4 printColor = texture2D(printMap, uv);
-      if (!telaGLB || gl_FrontFacing) color = mix(color, printColor.rgb, printColor.a);
+      if (!telaGLB || usaPaleta || gl_FrontFacing) color = mix(color, printColor.rgb, printColor.a);
     }
     if (telaGLB) {
       vec3 texel = texture2D(mapaTela, telaUV).rgb;
       float tela = dot(texel, vec3(.2126, .7152, .0722));
       float luz = .44 + softKey * .49 + bounce * .095 + rim * .10;
-      color *= mix(.59, 1.08, tela) * (gl_FrontFacing ? 1. : .65);
+      color *= (usaPaleta ? texel : vec3(mix(.59, 1.08, tela))) * (usaPaleta || gl_FrontFacing ? 1. : .65);
       gl_FragColor = vec4(color * luz, 1.);
       return;
     }
@@ -210,13 +211,23 @@ function crearRenderizador(canvas, corte, modelo) {
   if (modelo) {
     gl.enableVertexAttribArray(uvTela);
     gl.vertexAttribPointer(uvTela, 2, gl.FLOAT, false, componentes * 4, 36);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, modelo.tela);
+    if (modelo.paleta) {
+      const paleta = new Uint8Array(modelo.paleta.flatMap(color => [
+        ...color.map(c => Math.round(Math.max(0, Math.min(1, c)) ** (1 / 2.2) * 255)), 255,
+      ]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, modelo.paleta.length, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, paleta);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, modelo.tela);
+    }
   } else {
     gl.disableVertexAttribArray(uvTela);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255]));
   }
   gl.uniform1i(gl.getUniformLocation(program, "mapaTela"), 1);
   gl.uniform1i(gl.getUniformLocation(program, "telaGLB"), modelo ? 1 : 0);
+  gl.uniform1i(gl.getUniformLocation(program, "usaPaleta"), modelo?.paleta ? 1 : 0);
   gl.activeTexture(gl.TEXTURE0);
 
   const texture = gl.createTexture();

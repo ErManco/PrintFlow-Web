@@ -54,7 +54,7 @@ export default function Personalizar() {
   const [borrador] = useState(leerBorrador);
   const [colorPlayera, setColorPlayera] = useState(borrador.colorPlayera || "#ffffff");
   const [elementos, setElementos] = useState(() => (borrador.elementos || []).map(capaContinua));
-  const [corte, setCorte] = useState(borrador.corte || "oversize");
+  const [corte, setCorte] = useState(borrador.corte || "jersey-claro");
   const [zona, setZona] = useState("cuerpo");
   const [talla, setTalla] = useState(borrador.talla || "M");
   const [cantidad, setCantidad] = useState(borrador.cantidad || 1);
@@ -335,8 +335,8 @@ export default function Personalizar() {
         </section>
         <form className="pf-tools" onSubmit={solicitarCotizacion}>
           <fieldset ref={colorRef} tabIndex={-1} data-sugerido={pasoActivo === "color"} disabled={enviando}>
-            <legend>1. Corte y color</legend>
-            <div className="pf-actions pf-cut-options" role="group" aria-label="Corte de la prenda">
+            <legend>1. Modelo y color</legend>
+            <div className="pf-actions pf-cut-options" role="group" aria-label="Modelo de camiseta">
               {cortes.map(([id, texto]) => (
                 <button className="pf-button" key={id} type="button" aria-pressed={id === corte} onClick={() => cambiarCorte(id)}>{texto}</button>
               ))}

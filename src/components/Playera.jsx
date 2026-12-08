@@ -3,7 +3,7 @@ import Playera3D from "./Playera3D";
 import Estampa from "./Estampa";
 import { nombreDeCapa } from "./estampados";
 import { puntoEstampado } from "./puntoEstampado";
-import { cargarOversize, corteOversize } from "./modeloOversize";
+import { cargarModelo, esModeloImportado } from "./modelosImportados";
 import { superficies } from "./superficies";
 import "./Playera.css";
 
@@ -79,24 +79,25 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
   const setAngulo = cambiarAngulo ?? setAnguloInterno;
   const [sinWebGL, setSinWebGL] = useState(false);
   const [cargaModelo, setCargaModelo] = useState(null);
-  const requiereModelo = modo3D && corte === corteOversize;
-  const modelo = requiereModelo ? cargaModelo?.modelo : undefined;
-  const falloModelo = requiereModelo && cargaModelo?.error;
-  const cargandoModelo = requiereModelo && !cargaModelo && !sinWebGL;
+  const requiereModelo = modo3D && esModeloImportado(corte);
+  const cargaActual = requiereModelo && cargaModelo?.corte === corte ? cargaModelo : null;
+  const modelo = cargaActual?.modelo;
+  const falloModelo = cargaActual?.error;
+  const cargandoModelo = requiereModelo && !cargaActual && !sinWebGL;
   const girando = modo3D && !sinWebGL && !falloModelo && !cargandoModelo;
   const arrastre = useRef(null);
 
   useEffect(() => {
     if (!requiereModelo || sinWebGL) return;
     let vigente = true;
-    cargarOversize().then(
-      modelo => { if (vigente) setCargaModelo({ modelo }); },
-      () => { if (vigente) setCargaModelo({ error: true }); },
+    cargarModelo(corte).then(
+      modelo => { if (vigente) setCargaModelo({ corte, modelo }); },
+      () => { if (vigente) setCargaModelo({ corte, error: true }); },
     );
     return () => { vigente = false; };
-  }, [requiereModelo, sinWebGL]);
+  }, [corte, requiereModelo, sinWebGL]);
 
-  const mensajeAlternativa = falloModelo ? "No se pudo cargar el modelo oversize." : "El navegador no pudo abrir la prenda 3D.";
+  const mensajeAlternativa = falloModelo ? "No se pudo cargar el modelo de la camiseta." : "El navegador no pudo abrir la prenda 3D.";
   if (modo3D && (sinWebGL || falloModelo) && alternativa) {
     return <><p role="status">{mensajeAlternativa} Puedes seguir editando en el mapa de impresión.</p>{alternativa}</>;
   }
@@ -123,7 +124,7 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
           setAngulo(((inicio.angulo + (event.clientX - inicio.x) * 1.3) % 360 + 360) % 360);
         }}
         onLostPointerCapture={() => { arrastre.current = null; }}>
-        {cargandoModelo ? <p className="pf-garment-loading" role="status">Cargando la camiseta oversize…</p> : girando ? (
+        {cargandoModelo ? <p className="pf-garment-loading" role="status">Cargando la camiseta…</p> : girando ? (
           <Playera3D color={color} elementos={elementos} angulo={angulo} zoom={zoom} corte={corte} modelo={modelo} onUnavailable={setSinWebGL} />
         ) : (
           <div className="pf-shirt-model" style={{ "--shirt": color }}>

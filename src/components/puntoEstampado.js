@@ -34,7 +34,7 @@ export function puntoEstampado(corte, angulo, zoom, aspect, pantallaX, pantallaY
     if (fondo <= cercano) continue;
     cercano = fondo;
     const material = vertices[i + 6];
-    if (material === 2 || material === 3 || (modelo && determinante < 0)) {
+    if (material === 2 || material === 3 || (modelo?.tela && determinante < 0)) {
       punto = null;
       continue;
     }

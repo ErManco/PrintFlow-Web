@@ -4,7 +4,10 @@ export const superficies = [
   { id: "manga-derecha", nombre: "Manga derecha", x: 1024, y: 768, ancho: 1024, alto: 512 },
 ];
 
-export const cortes = [["oversize", "Oversize"], ["manga-corta", "Manga clásica"], ["sin-mangas", "Sin mangas"]];
+export const cortes = [
+  ["jersey-claro", "Jersey claro"], ["jersey-contraste", "Jersey contraste"], ["camiseta-entallada", "Camiseta entallada"],
+  ["oversize", "Oversize"], ["manga-corta", "Manga clásica"], ["sin-mangas", "Sin mangas"],
+];
 
 export function capaContinua(capa) {
   if (capa.superficie) return capa;

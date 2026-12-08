@@ -1,7 +1,16 @@
 import url from "../assets/oversized-t-shirt.glb?url";
+import diseno01 from "../assets/camiseta-diseno-01.glb?url";
+import diseno02 from "../assets/camiseta-diseno-02.glb?url";
+import acabados from "../assets/camiseta-acabados.json";
 
-export const corteOversize = "oversize";
-const limiteManga = lado => ([x, y]) => lado * x + .22 * y - .59;
+const modelos = {
+  oversize: { url, anchoManga: .59 },
+  "jersey-claro": { url: diseno01, paleta: acabados.base, anchoManga: .66 },
+  "jersey-contraste": { url: diseno01, paleta: acabados.contraste, anchoManga: .66 },
+  "camiseta-entallada": { url: diseno02, paleta: acabados.alterna, anchoManga: .61 },
+};
+export const esModeloImportado = corte => Object.hasOwn(modelos, corte);
+const limiteManga = (lado, ancho) => ([x, y]) => lado * x + .22 * y - ancho;
 const vuelta = Math.PI * 2;
 const rango = n => Math.max(0, Math.min(1, n));
 const circular = rad => ((rad / vuelta) % 1 + 1) % 1;
@@ -23,10 +32,9 @@ function recortar(poligono, distancia) {
   return resultado;
 }
 
-function generarImpresion(posiciones, normales, uv, indices) {
-  const salida = [];
-  const izquierda = limiteManga(1);
-  const derecha = limiteManga(-1);
+function generarImpresion(salida, posiciones, normales, uv, indices, anchoManga, materialFuente, tonos) {
+  const izquierda = limiteManga(1, anchoManga);
+  const derecha = limiteManga(-1, anchoManga);
   function agregar(poligono, material) {
     const estampado = poligono.map(([x, y, z]) => {
       if (material === 0) {
@@ -50,8 +58,11 @@ function generarImpresion(posiciones, normales, uv, indices) {
       const [x, y, z, nx, ny, nz, s, t] = poligono[i];
       const [u, v] = estampado[i];
       const largoNormal = Math.hypot(nx, ny, nz) || 1;
+      // El acabado de los GLB sin textura usa tonos de los materiales originales
+      // en cuerpo, ribete y mangas, sin volver a dibujar capas superpuestas.
+      const tono = materialFuente === 1 ? 2 : material === 0 ? 0 : 3;
       salida.push(x, y * .96 + .46, z, nx / largoNormal, ny / largoNormal, nz / largoNormal,
-        material, cruzaBorde && u < .5 ? u + 1 : u, v, s, t);
+        material, cruzaBorde && u < .5 ? u + 1 : u, v, uv ? s : (tono + .5) / tonos, t);
     }
     for (let i = 1; i < poligono.length - 1; i++) {
       agregarVertice(0);
@@ -61,7 +72,7 @@ function generarImpresion(posiciones, normales, uv, indices) {
   }
   function vertice(i) {
     return [posiciones[i * 3], posiciones[i * 3 + 1], posiciones[i * 3 + 2],
-      normales[i * 3], normales[i * 3 + 1], normales[i * 3 + 2], uv[i * 2], uv[i * 2 + 1]];
+      normales[i * 3], normales[i * 3 + 1], normales[i * 3 + 2], uv?.[i * 2] ?? 0, uv?.[i * 2 + 1] ?? .5];
   }
   for (let i = 0; i < indices.length; i += 3) {
     const triangulo = [vertice(indices[i]), vertice(indices[i + 1]), vertice(indices[i + 2])];
@@ -69,10 +80,9 @@ function generarImpresion(posiciones, normales, uv, indices) {
     agregar(recortar(triangulo, izquierda), 1);
     agregar(recortar(triangulo, derecha), 4);
   }
-  return new Float32Array(salida);
 }
 
-async function leerModelo() {
+async function leerModelo({ url, paleta, anchoManga }) {
   const respuesta = await fetch(url);
   if (!respuesta.ok) throw new Error("No se pudo descargar la playera 3D");
   const archivo = await respuesta.arrayBuffer();
@@ -83,14 +93,21 @@ async function leerModelo() {
   const longitudJson = cabecera.getUint32(12, true);
   const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(archivo, 20, longitudJson)));
   const inicioBin = 28 + longitudJson;
-  const { attributes, indices, material } = gltf.meshes[0].primitives[0];
+  const primitivas = gltf.meshes[0].primitives;
   const leer = (i, tipo, componentes) => {
     const acceso = gltf.accessors[i];
     const vista = gltf.bufferViews[acceso.bufferView];
     return new tipo(archivo, inicioBin + (vista.byteOffset || 0) + (acceso.byteOffset || 0), acceso.count * componentes);
   };
-  const vertices = generarImpresion(leer(attributes.POSITION, Float32Array, 3), leer(attributes.NORMAL, Float32Array, 3),
-    leer(attributes.TEXCOORD_0, Float32Array, 2), leer(indices, Uint32Array, 1));
+  const salida = [];
+  for (const { attributes, indices, material } of primitivas) {
+    const uv = attributes.TEXCOORD_0 === undefined ? null : leer(attributes.TEXCOORD_0, Float32Array, 2);
+    generarImpresion(salida, leer(attributes.POSITION, Float32Array, 3), leer(attributes.NORMAL, Float32Array, 3),
+      uv, leer(indices, Uint32Array, 1), anchoManga, material, paleta?.length || 1);
+  }
+  const vertices = new Float32Array(salida);
+  if (paleta) return { vertices, paleta };
+  const [{ material }] = primitivas;
   const texturaId = gltf.materials[material].pbrMetallicRoughness.baseColorTexture.index;
   const imagen = gltf.images[gltf.textures[texturaId].source];
   const vista = gltf.bufferViews[imagen.bufferView];
@@ -106,11 +123,14 @@ async function leerModelo() {
   }
 }
 
-let carga;
-export function cargarOversize() {
-  carga ??= leerModelo().catch(error => {
-    carga = undefined;
-    throw error;
-  });
-  return carga;
+const cargas = new Map();
+export async function cargarModelo(corte) {
+  const modelo = modelos[corte];
+  if (!cargas.has(modelo.url)) {
+    cargas.set(modelo.url, leerModelo(modelo).catch(error => {
+      cargas.delete(modelo.url);
+      throw error;
+    }));
+  }
+  return { ...await cargas.get(modelo.url), paleta: modelo.paleta };
 }
