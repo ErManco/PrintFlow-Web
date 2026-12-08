@@ -35,7 +35,7 @@
 .pf-home-steps li { display: flex; align-items: flex-start; gap: .7rem; border: 1px solid var(--pf-border); padding: 1rem; border-radius: .9rem; counter-increment: paso; }
 .pf-home-steps li::before { content: counter(paso); min-width: 1.9rem; line-height: 1.9rem; border-radius: 50%; text-align: center; background: #ede8fd; color: #4835bf; font-weight: 700; }
 .pf-home-steps p { font-size: .9rem; margin-top: .25rem; }
-.pf-section-heading, .pf-catalog-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.pf-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
 .pf-section-heading { margin-bottom: 1rem; }
 .pf-catalog-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; padding: 1rem; border-radius: .9rem; background: #f5f2ff; }
 .pf-catalog-filters > label:first-child { flex: 1 1 240px; }
@@ -288,7 +288,52 @@ body::before {
 .pf-home-steps li:nth-child(3) { background: #fff0b7; border-color: #d9bd6f; box-shadow: 3px 4px 0 #bc9a4335; }
 .pf-home-steps li::before { background: #fff9; color: #4d325f; }
 .pf-color-heading { padding: 0 0 .9rem; border-bottom: 2px dashed #9271a06e; }
-.pf-catalog-filters { background: #e2f6f4; }
+.pf-catalog-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(1rem, 5vw, 4.5rem);
+  padding-block: clamp(.7rem, 3vw, 2.2rem) clamp(1.35rem, 4vw, 2.8rem);
+}
+.pf-catalog-intro h1 { font-size: clamp(3.15rem, 7vw, 6rem); }
+.pf-catalog-intro p { max-width: 34ch; margin-top: 1.25rem; color: var(--pf-muted); font-size: clamp(.98rem, 1.55vw, 1.15rem); }
+.pf-catalog-intro h1 em, .pf-editor-title em {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  font-style: normal;
+  color: #941c61;
+}
+.pf-catalog-intro h1 em::after, .pf-editor-title em::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 1% .06em 0;
+  height: .18em;
+  border-radius: 42% 46% 30% 49%;
+  background: #ffd76d;
+  transform: rotate(-2deg);
+  transform-origin: left;
+}
+.pf-catalog-hero .pf-client-map { margin: 0; }
+.pf-catalog-hero .pf-map-node { min-height: 7.1rem; }
+.pf-catalog-hero .pf-node-action { font-size: clamp(.96rem, 1.8vw, 1.3rem); }
+.pf-catalog-filters {
+  background: #fffdf5;
+  border: 1px solid #d5c2d8;
+  box-shadow: .17rem .22rem 0 #9978a828;
+  scroll-margin: .9rem;
+}
+.pf-catalog-count { font-weight: 650; }
+.pf-catalog .product-grid { gap: clamp(1rem, 3vw, 1.65rem); }
+@media (max-width: 790px) {
+  .pf-catalog-hero { grid-template-columns: minmax(0, 1fr); gap: 1.45rem; }
+  .pf-catalog-intro p { margin-top: .8rem; }
+  .pf-catalog-hero .pf-map-node { min-height: 6.35rem; }
+}
+@media (max-width: 480px) {
+  .pf-catalog-filters > label.pf-field { flex: 1 1 100%; }
+}
 .pf-workspace {
   border: 1px solid #dcd3e9;
   background: radial-gradient(ellipse at 48% 40%, #fff 28%, #f5f1f9 73%, #ebe5f3);
@@ -351,7 +396,6 @@ body::before {
 .pf-contact-form .pf-button { justify-self: start; }
 .pf-contact-form > div p { margin-block: .5rem .8rem; }
 .pf-contact-error { padding: .6rem .75rem; border-radius: .5rem; color: #842039; background: #ffedf2; }
-.pf-contact .pf-client-map a { display: inline-block; max-width: 100%; padding-block: .3rem; overflow-wrap: anywhere; }
 .pf-product-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: clamp(1rem, 4vw, 3rem); align-items: start; }
 .pf-client-table { overflow-x: auto; margin-bottom: 1.5rem; }
 .pf-client-table table { min-width: 520px; }
@@ -378,6 +422,7 @@ body::before {
     animation: pf-ink-trace .85s .12s ease-out both, pf-ink-dashes 1ms .97s both;
   }
   .pf-hero-copy h1 em::after { animation: pf-underline .65s .25s ease-out both; }
+  .pf-catalog-intro h1 em::after, .pf-editor-title em::after { animation: pf-underline .65s .17s ease-out both; }
   .pf-art-spark { animation: pf-spark 1.5s .3s ease-in-out 3 alternate; }
   .pf-art-spark-side { animation-delay: .65s; }
   .pf-map-link, .pf-page :is(.pf-button, .product-card), .pf-order-filters button, .pf-admin-sidebar a {

@@ -22,16 +22,17 @@ export default function Catalogo() {
   );
 
   return (
-    <main className="pf-page">
-      <div className="pf-page-heading pf-catalog-heading pf-color-heading">
-        <div><h1>Catálogo de playeras</h1><p>Busca por nombre o categoría y abre un diseño para ver sus detalles.</p></div>
-        <Link className="pf-button pf-primary" to="/personalizar">Crear mi playera →</Link>
+    <main className="pf-page pf-catalog">
+      <div className="pf-catalog-hero">
+        <div className="pf-catalog-intro">
+          <h1>Catálogo de <em>playeras.</em></h1>
+          <p>Elige un diseño de la colección o empieza una playera con tu propia idea.</p>
+        </div>
+        <MapaCliente titulo="¿Por dónde quieres empezar?" puntos={[
+          { nombre: "Explora la colección", detalle: "Encuentra un diseño por nombre o categoría.", ruta: "#filtros-catalogo", accion: "Buscar diseños" },
+          { nombre: "Crea tu diseño", detalle: "Elige un modelo y añade tu propio estampado.", ruta: "/personalizar", accion: "Personalizar" },
+        ]} />
       </div>
-      <MapaCliente titulo="Encuentra tu próxima playera" puntos={[
-        { nombre: "Filtra el catálogo", detalle: "Busca por nombre o elige una categoría.", ruta: "#filtros-catalogo", accion: "Ir a los filtros" },
-        { nombre: "Abre un diseño", detalle: "En su ficha puedes escoger talla y ver los colores disponibles." },
-        { nombre: "Crea el tuyo", detalle: "Si tienes una idea propia, arma tu playera desde cero.", ruta: "/personalizar", accion: "Abrir el editor" },
-      ]} />
       <div className="pf-catalog-filters" id="filtros-catalogo" tabIndex={-1}>
         <label className="pf-field">Buscar diseños
           <input type="search" value={busqueda} onChange={event => setBusqueda(event.target.value)} placeholder="Nombre, categoría o descripción" />

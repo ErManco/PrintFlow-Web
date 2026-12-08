@@ -300,7 +300,7 @@ export default function Personalizar() {
     <main className="pf-page">
       <div className="pf-page-heading pf-color-heading">
         <Link className="pf-back" to="/catalogo">← Volver al catálogo</Link>
-        <h1>Diseña tu playera</h1>
+        <h1 className="pf-editor-title">Diseña <em>tu playera.</em></h1>
         <p>Elige el corte, coloca tu estampado donde quieras y revisa el resultado en 3D antes de cotizar.</p>
       </div>
       <ol className="pf-editor-steps" aria-label="Pasos de personalización">
