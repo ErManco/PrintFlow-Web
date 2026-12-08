@@ -1,5 +1,6 @@
 import Playera from "./Playera";
 import LienzoEstampado from "./LienzoEstampado";
+import { urlImagenChatPedido } from "../lib/supabase";
 
 export const IconoOjo = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -22,9 +23,11 @@ export default function VisorDiseno({ config, onClose }) {
       <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="titulo-diseno"
         onClick={event => event.stopPropagation()} style={{ maxWidth: "800px", padding: "2rem" }}>
         <button type="button" className="modal-close" onClick={onClose} aria-label="Cerrar visor del diseño">×</button>
-        <h2 id="titulo-diseno" style={{ textAlign: "center", marginBottom: "1rem" }}>Diseño de la playera</h2>
+        <h2 id="titulo-diseno" style={{ textAlign: "center", marginBottom: "1rem" }}>{config.propuestaDisenoPath ? "Diseño vigente de la cotización" : "Diseño de la playera"}</h2>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
-          {continuo ? (
+          {config.propuestaDisenoPath ? (
+            <img src={urlImagenChatPedido(config.propuestaDisenoPath)} alt="Diseño aprobado por el cliente" style={{ maxWidth: "100%", maxHeight: "70vh", objectFit: "contain", margin: "auto" }} />
+          ) : continuo ? (
             <Playera color={config.colorPlayera || "#ffffff"} elementos={elementos} corte={config.corte} modo3D controles
               alternativa={<LienzoEstampado color={config.colorPlayera} corte={config.corte} elementos={elementos} />} />
           ) : (caras.length ? caras : ["frente"]).map(cara => (

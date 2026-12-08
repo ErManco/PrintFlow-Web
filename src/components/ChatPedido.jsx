@@ -1,12 +1,21 @@
 import { useState, useEffect, useRef } from "react";
-import { supabase } from "../lib/supabase";
+import { supabase, urlImagenChatPedido } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
+import { usePedidos } from "../context/PedidosContext";
 
-function ChatPedido({ pedidoId, bloqueado = false }) {
+const AVISO_DISENO = "El cliente actualizó el diseño vigente de la cotización.";
+const FORMATOS_PROPUESTA = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+
+function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigente }) {
   const { user } = useAuth();
+  const { recargarPedidos } = usePedidos();
+  const esAdmin = user.role === "admin";
   const [mensajes, setMensajes] = useState([]);
   const [texto, setTexto] = useState("");
   const [subiendo, setSubiendo] = useState(false);
+  const [archivoPropuesta, setArchivoPropuesta] = useState(null);
+  const [aceptando, setAceptando] = useState(false);
+  const [errorChat, setErrorChat] = useState("");
   const [imagenAmpliada, setImagenAmpliada] = useState(null); 
   const finRef = useRef(null);
 
@@ -20,7 +29,10 @@ function ChatPedido({ pedidoId, bloqueado = false }) {
         .eq("pedido_id", pedidoId)
         .order("created_at", { ascending: true });
         
-      if (data && activo) setMensajes(data);
+      if (data && activo) {
+        const ids = new Set(data.map(m => m.id));
+        setMensajes(prev => [...data, ...prev.filter(m => !ids.has(m.id))]);
+      }
       if (error) console.error("Error al cargar chat:", error);
     };
     cargarMensajes();
@@ -33,18 +45,17 @@ function ChatPedido({ pedidoId, bloqueado = false }) {
         async (payload) => {
           if (!activo) return;
           
+          if (payload.new.mensaje === AVISO_DISENO) void recargarPedidos();
+
           const { data } = await supabase.from("profiles").select("nombre").eq("id", payload.new.emisor_id).single();
+          if (!activo) return;
           const nombreEmisor = data?.nombre || "Usuario";
 
           setMensajes((prev) => {
             const existe = prev.find((m) => m.id === payload.new.id);
             if (existe) return prev;
 
-            const sinTemporales = prev.filter(
-              (m) => !(m.id > 1000000000 && m.emisor_id === payload.new.emisor_id && m.mensaje === payload.new.mensaje)
-            );
-
-            return [...sinTemporales, { ...payload.new, emisor: { nombre: nombreEmisor } }];
+            return [...prev, { ...payload.new, emisor: { nombre: nombreEmisor } }];
           });
         }
       )
@@ -54,60 +65,70 @@ function ChatPedido({ pedidoId, bloqueado = false }) {
       activo = false;
       supabase.removeChannel(canal);
     };
-  }, [pedidoId]);
+  }, [pedidoId, recargarPedidos]);
 
   useEffect(() => {
     finRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [mensajes]);
 
-  const handleEnviar = async (e, archivo = null) => {
+  const handleEnviar = async (e, archivo = null, esPropuesta = false) => {
     e?.preventDefault();
-    
-    if (bloqueado) {
-      alert("No puedes enviar mensajes en un pedido cancelado.");
+    if (bloqueado || subiendo || (esPropuesta && (!esAdmin || !admitePropuestas || !archivo))) return;
+    if (!texto.trim() && !archivo) return;
+    const extension = esPropuesta ? FORMATOS_PROPUESTA[archivo.type] : archivo?.name.split(".").pop();
+    if (esPropuesta && !extension) {
+      setErrorChat("Selecciona una imagen PNG, JPG o WebP.");
       return;
     }
-    
-    if (!texto.trim() && !archivo) return;
+
     setSubiendo(true);
+    setErrorChat("");
 
-    let imagenUrl = null;
-    if (archivo) {
-      const ext = archivo.name.split('.').pop();
-      const path = `chat/${pedidoId}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("chat_imagenes").upload(path, archivo);
-      if (!upErr) {
-        const { data } = supabase.storage.from("chat_imagenes").getPublicUrl(path);
-        imagenUrl = data.publicUrl;
+    try {
+      let path = null;
+      if (archivo) {
+        path = `chat/${pedidoId}/${crypto.randomUUID()}.${extension}`;
+        const { error } = await supabase.storage.from("chat_imagenes").upload(path, archivo);
+        if (error) throw error;
       }
+
+      const { data, error } = await supabase.from("chat_mensajes").insert({
+        pedido_id: pedidoId,
+        emisor_id: user.id,
+        mensaje: texto.trim(),
+        imagen_url: path && !esPropuesta ? urlImagenChatPedido(path) : null,
+        ...(esPropuesta ? { propuesta_diseno_path: path } : {}),
+      }).select().single();
+
+      if (error) throw error;
+      setMensajes(prev => prev.some(m => m.id === data.id) ? prev : [...prev, data]);
+      setTexto("");
+      if (esPropuesta) setArchivoPropuesta(null);
+    } catch (error) {
+      console.error("Error al enviar al chat:", error);
+      setErrorChat(esPropuesta ? "No se pudo enviar la propuesta de diseño." : "No se pudo enviar el mensaje.");
+    } finally {
+      setSubiendo(false);
     }
+  };
 
-    const textoActual = texto;
-    setTexto("");
-
-    const mensajeTemporal = {
-      id: Date.now(),
-      emisor_id: user.id,
-      mensaje: textoActual,
-      imagen_url: imagenUrl,
-      emisor: { nombre: user.name },
-      created_at: new Date().toISOString()
-    };
-    setMensajes(prev => [...prev, mensajeTemporal]);
-
-    const { error } = await supabase.from("chat_mensajes").insert({
-      pedido_id: pedidoId,
-      emisor_id: user.id,
-      mensaje: textoActual,
-      imagen_url: imagenUrl
-    });
-
-    if (error) {
-      console.error("Error al enviar mensaje:", error);
-      alert("No se pudo enviar el mensaje. El pedido puede estar cerrado.");
+  const aceptarPropuesta = async (mensajeId) => {
+    if (!window.confirm("¿Usar esta propuesta como diseño vigente de tu cotización?")) return;
+    setAceptando(true);
+    setErrorChat("");
+    try {
+      const { error } = await supabase.rpc("aceptar_propuesta_diseno", {
+        p_pedido_id: pedidoId,
+        p_mensaje_id: mensajeId,
+      });
+      if (error) throw error;
+      await recargarPedidos();
+    } catch (error) {
+      console.error("Error al aceptar la propuesta:", error);
+      setErrorChat("No se pudo actualizar el diseño. Revisa si la cotización sigue abierta.");
+    } finally {
+      setAceptando(false);
     }
-    
-    setSubiendo(false);
   };
 
   return (
@@ -122,7 +143,10 @@ function ChatPedido({ pedidoId, bloqueado = false }) {
           
           {mensajes.map(msg => {
             const esMio = msg.emisor_id === user.id;
-            const esAviso = msg.mensaje?.includes("ha sido cancelado") || msg.mensaje?.includes("ha cancelado este pedido") || msg.mensaje?.includes("ha rechazado la cotización");
+            const propuesta = msg.propuesta_diseno_path;
+            const vigente = propuesta && propuesta === disenoVigente;
+            const imagen = propuesta ? urlImagenChatPedido(propuesta) : msg.imagen_url;
+            const esAviso = !propuesta && (msg.mensaje === AVISO_DISENO || msg.mensaje?.includes("ha sido cancelado") || msg.mensaje?.includes("ha cancelado este pedido") || msg.mensaje?.includes("ha rechazado la cotización"));
 
             if (esAviso) {
               return (
@@ -138,10 +162,18 @@ function ChatPedido({ pedidoId, bloqueado = false }) {
                   {esMio ? "Tú" : (msg.emisor?.nombre || "Usuario")}
                 </span>
                 <div style={{ background: esMio ? "#4f46e5" : "white", color: esMio ? "white" : "#111827", padding: "0.75rem", borderRadius: "12px", borderBottomRightRadius: esMio ? "2px" : "12px", borderBottomLeftRadius: esMio ? "12px" : "2px", border: esMio ? "none" : "1px solid #e5e7eb" }}>
-                  {msg.imagen_url && (
-                    <img src={msg.imagen_url} alt="Adjunto" onClick={() => setImagenAmpliada(msg.imagen_url)} style={{ maxWidth: "150px", maxHeight: "150px", objectFit: "cover", borderRadius: "8px", marginBottom: msg.mensaje ? "0.5rem" : 0, cursor: "pointer", display: "block" }} />
+                  {propuesta && <strong>{vigente ? "Diseño vigente" : "Propuesta de diseño"}</strong>}
+                  {imagen && (
+                    <button type="button" aria-label={propuesta ? "Ampliar propuesta de diseño" : "Ampliar adjunto"} onClick={() => setImagenAmpliada(imagen)} style={{ padding: 0, border: 0, background: "none", cursor: "zoom-in", display: "block" }}>
+                      <img src={imagen} alt={propuesta ? "Propuesta de diseño" : "Adjunto"} style={{ maxWidth: "150px", maxHeight: "150px", objectFit: "contain", borderRadius: "8px", display: "block" }} />
+                    </button>
                   )}
                   {msg.mensaje && <p style={{ margin: 0, fontSize: "0.9rem" }}>{msg.mensaje}</p>}
+                  {propuesta && !vigente && !esAdmin && admitePropuestas && !bloqueado && (
+                    <button type="button" className="btn-ver-detalle" disabled={aceptando} onClick={() => aceptarPropuesta(msg.id)}>
+                      Usar este diseño
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -157,21 +189,46 @@ function ChatPedido({ pedidoId, bloqueado = false }) {
           <form onSubmit={handleEnviar} style={{ padding: "0.75rem", borderTop: "1px solid #e5e7eb", display: "flex", gap: "0.5rem", background: "white", borderBottomLeftRadius: "12px", borderBottomRightRadius: "12px" }}>
             <label style={{ cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", width: "40px", background: "#f3f4f6", borderRadius: "8px", border: "1px solid #d1d5db" }}>
               📎
-              <input type="file" accept="image/*" onChange={(e) => handleEnviar(null, e.target.files[0])} style={{ display: "none" }} />
+              <input aria-label="Adjuntar imagen" type="file" accept="image/*" disabled={subiendo || Boolean(archivoPropuesta)} onChange={(e) => {
+                if (e.target.files[0]) void handleEnviar(null, e.target.files[0]);
+                e.target.value = "";
+              }} style={{ display: "none" }} />
             </label>
             <input 
               type="text" 
               value={texto} 
+              disabled={subiendo}
               onChange={(e) => setTexto(e.target.value)} 
               placeholder="Escribe un mensaje..." 
-              style={{ flex: 1, padding: "0.5rem", borderRadius: "8px", border: "1px solid #d1d5db", outline: "none" }}
+              style={{ flex: 1, minWidth: 0, padding: "0.5rem", borderRadius: "8px", border: "1px solid #d1d5db", outline: "none" }}
             />
-            <button type="submit" disabled={subiendo} style={{ background: "#4f46e5", color: "white", border: "none", padding: "0 1rem", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>
-              Enviar
+            <button type="submit" disabled={subiendo || Boolean(archivoPropuesta)} style={{ background: "#4f46e5", color: "white", border: "none", padding: "0 1rem", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>
+              {subiendo ? "Enviando…" : "Enviar"}
             </button>
           </form>
         )}
       </div>
+
+      {esAdmin && admitePropuestas && !bloqueado && (
+        <form onSubmit={(e) => handleEnviar(e, archivoPropuesta, true)} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", padding: "0.75rem 0" }}>
+          <label className="btn-ver-detalle">
+            Subir propuesta de diseño
+            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={subiendo} onChange={(e) => {
+              setArchivoPropuesta(e.target.files[0] || null);
+              setErrorChat("");
+              e.target.value = "";
+            }} style={{ maxWidth: "100%", display: "block" }} />
+          </label>
+          {archivoPropuesta && (
+            <>
+              <span style={{ overflowWrap: "anywhere" }}>{archivoPropuesta.name}</span>
+              <button type="submit" className="btn-ver-detalle" disabled={subiendo}>Enviar propuesta</button>
+              <button type="button" className="btn-ver-detalle" disabled={subiendo} onClick={() => setArchivoPropuesta(null)}>Quitar archivo</button>
+            </>
+          )}
+        </form>
+      )}
+      {errorChat && <p role="alert" style={{ color: "#b91c1c" }}>{errorChat}</p>}
 
       {imagenAmpliada && (
         <div onClick={() => setImagenAmpliada(null)} style={{ position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", background: "rgba(0,0,0,0.85)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", cursor: "zoom-out" }}>

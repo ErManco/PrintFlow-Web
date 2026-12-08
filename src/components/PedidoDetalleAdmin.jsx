@@ -115,7 +115,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem", marginBottom: "1.5rem" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            {config && <button onClick={() => setMostrarDiseno(true)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", background: "#f5f3ff", border: "1px solid #4f46e5", color: "#4f46e5", padding: "1rem", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", transition: "all 0.2s" }}><IconoOjo /> Ver Diseño del Cliente</button>}
+            {config && <button onClick={() => setMostrarDiseno(true)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", background: "#f5f3ff", border: "1px solid #4f46e5", color: "#4f46e5", padding: "1rem", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", transition: "all 0.2s" }}><IconoOjo />{config.propuestaDisenoPath ? "Ver diseño vigente" : "Ver diseño del cliente"}</button>}
             <div className="timeline-container" style={{ padding: "1rem 0", opacity: estaCancelado ? 0.4 : 1 }}>
               <div className="timeline-track">
                 <div className="timeline-progress" style={{ width: `${(pasoActualIndex / (PASOS.length - 1)) * 100}%` }}></div>
@@ -139,7 +139,8 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
           </div>
         </div>
 
-        <ChatPedido pedidoId={pedido.id} bloqueado={estaCancelado} />
+        <ChatPedido key={pedido.id} pedidoId={pedido.id} bloqueado={estaCancelado}
+          admitePropuestas={esCotizacion && Boolean(itemPersonalizado)} disenoVigente={config?.propuestaDisenoPath} />
 
         <div style={{ marginTop: "1.5rem", borderTop: "1px solid #e5e7eb", paddingTop: "1rem", display: "flex", justifyContent: "flex-end", gap: "1rem" }}>
           {!estaCancelado && pedido.estado !== "Entregado" && (

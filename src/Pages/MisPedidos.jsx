@@ -17,9 +17,13 @@ function MisPedidos() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams(); 
   
-  const [modalAbierto, setModalAbierto] = useState(null);
+  const [pedidoAbiertoId, setPedidoAbiertoId] = useState(null);
   const [mostrarDiseno, setMostrarDiseno] = useState(null);
   const [procesandoPago, setProcesandoPago] = useState(false);
+  const modalAbierto = pedidos.find(p => p.id === pedidoAbiertoId && p.cliente_id === user?.id);
+  const articuloCotizado = modalAbierto?.items?.find(i => i.es_personalizado);
+  const admitePropuestas = Boolean(articuloCotizado) &&
+    ["revision_cotizacion", "cotizacion_enviada"].includes(modalAbierto?.pago_estado);
 
   // EFECTO PARA DETECTAR SI VIENE DE UN PAGO EXITOSO
   useEffect(() => {
@@ -98,13 +102,14 @@ function MisPedidos() {
   });
 
   const handleAbrirModal = (pedido) => {
-    setModalAbierto(pedido);
+    setPedidoAbiertoId(pedido.id);
     recargarPedidos(); 
   };
 
   const handlePagarCotizacion = async (idPedido, metodo = "stripe") => {
     const pedidoActual = pedidos.find(p => p.id === idPedido);
-    if (!pedidoActual || Number(pedidoActual.total) <= 0) {
+    const total = Number(pedidoActual?.total.replace(/^\$/, ""));
+    if (!Number.isFinite(total) || total <= 0) {
       mostrarNotificacion("El pedido aún no tiene un precio asignado.", "advertencia");
       return;
     }
@@ -129,7 +134,7 @@ function MisPedidos() {
     await supabase.from("chat_mensajes").insert({ pedido_id: idPedido, emisor_id: user.id, mensaje: "⚠️ El cliente ha rechazado la cotización.", imagen_url: null });
     mostrarNotificacion("Pedido cancelado.", "info");
     recargarPedidos();
-    setModalAbierto(null);
+    setPedidoAbiertoId(null);
   };
 
   return (
@@ -187,9 +192,9 @@ function MisPedidos() {
       {mostrarDiseno && <VisorDiseno config={mostrarDiseno} onClose={() => setMostrarDiseno(null)} />}
 
       {modalAbierto && (
-        <div className="modal-overlay" onClick={() => setModalAbierto(null)}>
+        <div className="modal-overlay" onClick={() => setPedidoAbiertoId(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: "600px" }}>
-            <button className="modal-close" onClick={() => setModalAbierto(null)}>×</button>
+            <button className="modal-close" onClick={() => setPedidoAbiertoId(null)}>×</button>
             <h2 style={{ textAlign: "center", marginBottom: "1rem" }}>Pedido #{modalAbierto.id}</h2>
             
             {modalAbierto.pago_estado === "cotizacion_enviada" && modalAbierto.estado !== "Cancelado" && (
@@ -219,7 +224,13 @@ function MisPedidos() {
               </div>
             )}
             
-            <ChatPedido pedidoId={modalAbierto.id} bloqueado={modalAbierto.estado === "Cancelado"} />
+            {articuloCotizado?.configuracion && (
+              <button type="button" className="btn-ver-detalle" onClick={() => setMostrarDiseno(articuloCotizado.configuracion)}>
+                Ver diseño vigente
+              </button>
+            )}
+            <ChatPedido key={modalAbierto.id} pedidoId={modalAbierto.id} bloqueado={modalAbierto.estado === "Cancelado"}
+              admitePropuestas={admitePropuestas} disenoVigente={articuloCotizado?.configuracion?.propuestaDisenoPath} />
           </div>
         </div>
       )}

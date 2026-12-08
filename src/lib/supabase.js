@@ -16,3 +16,7 @@ export const supabase = createClient(url, key, {
     detectSessionInUrl: true,
   },
 });
+
+export function urlImagenChatPedido(path) {
+  return supabase.storage.from("chat_imagenes").getPublicUrl(path).data.publicUrl;
+}
