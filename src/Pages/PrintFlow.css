@@ -183,6 +183,29 @@
 .pf-quote-fields .pf-enviar-cotizacion:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
 .pf-destino-admin { display: grid; gap: .3rem; padding: .7rem .8rem; border: 1px solid #ddd5f3; border-radius: .55rem; background: #f5f3ff; overflow-wrap: anywhere; }
 .pf-enlace-destino { color: #1e40af; font-weight: 700; text-decoration: underline; text-underline-offset: .14em; }
+.modal-content.pf-pedido-admin { width: min(96vw, 960px); max-width: 960px; }
+.pf-pedido-admin-layout { display: grid; grid-template-columns: 175px minmax(0, 1fr); align-items: start; gap: 1rem; }
+.pf-pedido-admin-nav {
+  position: sticky; top: 0; z-index: 1; display: grid; gap: .35rem; padding: .55rem;
+  border: 1px solid #e0daf0; border-radius: .8rem; background: #f6f3fc;
+}
+.pf-pedido-admin-nav button {
+  min-height: 42px; padding: .55rem .7rem; border: 1px solid transparent; border-radius: .55rem;
+  background: transparent; color: #30204d; font: inherit; font-weight: 650; text-align: left; cursor: pointer;
+}
+.pf-pedido-admin-nav button:hover { background: #ebe3fb; }
+.pf-pedido-admin-nav button[aria-pressed="true"] { background: #4338b8; color: white; }
+.pf-pedido-admin-panel { min-width: 0; padding: .85rem 1rem; border: 1px solid #e0daf0; border-radius: .8rem; }
+.pf-pedido-admin-panel:not([hidden]) { animation: pf-map-in .2s ease-out; }
+.pf-pedido-admin-panel h3 { margin: 0 0 .35rem; }
+@media (max-width: 620px) {
+  .pf-pedido-admin-layout { grid-template-columns: minmax(0, 1fr); }
+  .pf-pedido-admin-nav { display: flex; flex-wrap: wrap; }
+  .pf-pedido-admin-nav button { flex: 1 1 auto; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-pedido-admin-panel:not([hidden]) { animation: none; }
+}
 .pf-quote-breakdown { display: grid; gap: .4rem; margin: .75rem 0 1rem; padding: .75rem; border-radius: .6rem; background: #f5f3ff; }
 .pf-quote-breakdown div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; }
 .pf-quote-breakdown dd { margin: 0; }

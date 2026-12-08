@@ -5,7 +5,7 @@ import { useNotificaciones } from "../context/NotificacionesContext";
 import { usePedidos } from "../context/PedidosContext";
 import { supabase } from "../lib/supabase";
 import Playera from "../components/Playera";
-import DestinoEnvio, { enlaceValido } from "../components/DestinoEnvio";
+import DestinoEnvio, { ElegirEntrega, enlaceValido } from "../components/DestinoEnvio";
 import LienzoEstampado from "../components/LienzoEstampado";
 import { capaContinua, cortes } from "../components/superficies";
 import Estampa from "../components/Estampa";
@@ -64,6 +64,7 @@ export default function Personalizar() {
   const [codigoPostal, setCodigoPostal] = useState(borrador.codigoPostal || "");
   const [ubicacion, setUbicacion] = useState(borrador.ubicacion || "");
   const [direccion, setDireccion] = useState(borrador.direccion || "");
+  const [entrega, setEntrega] = useState(borrador.entrega || "");
   const [idActivo, setIdActivo] = useState(null);
   const [angulo, setAngulo] = useState(0);
   const [vistaPlana, setVistaPlana] = useState(false);
@@ -91,7 +92,7 @@ export default function Personalizar() {
 
   useEffect(() => {
     if (enviado) return;
-    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion };
+    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion, entrega };
     const temporizador = window.setTimeout(() => {
       try {
         sessionStorage.setItem(claveBorrador, JSON.stringify(borradorTemporal));
@@ -100,7 +101,7 @@ export default function Personalizar() {
       }
     }, 400);
     return () => window.clearTimeout(temporizador);
-  }, [colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion, enviado]);
+  }, [colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion, entrega, enviado]);
 
   useEffect(() => {
     if (!enfocarTexto.current || !textoRef.current) return;
@@ -235,16 +236,17 @@ export default function Personalizar() {
   async function solicitarCotizacion(event) {
     event.preventDefault();
     if (!tieneDiseno || cargando || leyendoImagen || solicitudActiva.current) return;
-    const enlace = ubicacion ? enlaceValido(ubicacion) : null;
-    if (ubicacion && !enlace) {
+    if (!entrega) return;
+    const enlace = entrega === "envio" && ubicacion ? enlaceValido(ubicacion) : null;
+    if (entrega === "envio" && ubicacion && !enlace) {
       mostrarNotificacion("Pega un enlace válido de Google Maps o deja vacío el enlace de entrega.", "advertencia");
       return;
     }
-    const configuracion = { colorPlayera, corte, elementos: capas.filter(conContenido),
-      codigoPostalEnvio: codigoPostal, ubicacionEnvio: enlace || undefined, direccionEnvio: direccion.trim() || undefined };
+    const configuracion = { colorPlayera, corte, elementos: capas.filter(conContenido), modalidadEntrega: entrega,
+      ...(entrega === "envio" && { codigoPostalEnvio: codigoPostal, ubicacionEnvio: enlace || undefined, direccionEnvio: direccion.trim() || undefined }) };
     if (!user) {
       try {
-        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion }));
+        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion, entrega }));
         navigate("/login", { state: { volverAlEditor: true } });
       } catch {
         mostrarNotificacion("El borrador supera el espacio disponible. Reduce el tamaño de las imágenes antes de iniciar sesión.", "advertencia");
@@ -516,8 +518,9 @@ export default function Personalizar() {
                 <input type="number" min="1" step="1" required value={cantidad} onChange={event => setCantidad(event.target.value)} />
               </label>
             </div>
-            <DestinoEnvio codigoPostal={codigoPostal} cambiarPostal={setCodigoPostal}
-              ubicacion={ubicacion} cambiarUbicacion={setUbicacion} direccion={direccion} cambiarDireccion={setDireccion} />
+            <ElegirEntrega valor={entrega} cambiar={setEntrega} />
+            {entrega === "envio" && <DestinoEnvio codigoPostal={codigoPostal} cambiarPostal={setCodigoPostal}
+              ubicacion={ubicacion} cambiarUbicacion={setUbicacion} direccion={direccion} cambiarDireccion={setDireccion} />}
             <button type="submit" className="pf-button pf-primary pf-submit" disabled={!tieneDiseno || enviando || cargando || leyendoImagen}>
               {enviando ? "Enviando diseño…" : user ? "Solicitar cotización" : "Iniciar sesión para cotizar"}
             </button>

@@ -7,7 +7,7 @@ import { usePedidos } from "../context/PedidosContext";
 const AVISO_DISENO = "El cliente actualizó el diseño vigente de la cotización.";
 const FORMATOS_PROPUESTA = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
-function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigente }) {
+function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigente, visible = true }) {
   const { user } = useAuth();
   const { mostrarNotificacion } = useNotificaciones();
   const { recargarPedidos } = usePedidos();
@@ -20,7 +20,7 @@ function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigen
   const [aceptando, setAceptando] = useState(false);
   const [errorChat, setErrorChat] = useState("");
   const [imagenAmpliada, setImagenAmpliada] = useState(null); 
-  const finRef = useRef(null);
+  const mensajesRef = useRef(null);
 
   useEffect(() => {
     let activo = true;
@@ -70,8 +70,9 @@ function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigen
   }, [pedidoId, recargarPedidos]);
 
   useEffect(() => {
-    finRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [mensajes]);
+    if (!visible || !mensajesRef.current) return;
+    mensajesRef.current.scrollTop = mensajesRef.current.scrollHeight;
+  }, [mensajes, visible]);
 
   const handleEnviar = async (e, archivo = null, esPropuesta = false) => {
     e?.preventDefault();
@@ -141,7 +142,7 @@ function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigen
           <h3 style={{ margin: 0, fontSize: "1rem", color: "#374151" }}>💬 Comunicación del Pedido</h3>
         </div>
 
-        <div style={{ flex: 1, padding: "1rem", overflowY: "auto", display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div ref={mensajesRef} style={{ flex: 1, padding: "1rem", overflowY: "auto", display: "flex", flexDirection: "column", gap: "1rem" }}>
           {mensajes.length === 0 && <p style={{ textAlign: "center", color: "#9ca3af", fontSize: "0.9rem", marginTop: "1rem" }}>Aún no hay mensajes.</p>}
           
           {mensajes.map(msg => {
@@ -182,7 +183,6 @@ function ChatPedido({ pedidoId, bloqueado = false, admitePropuestas, disenoVigen
               </div>
             );
           })}
-          <div ref={finRef} />
         </div>
 
         {bloqueado ? (

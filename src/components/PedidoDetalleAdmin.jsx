@@ -17,17 +17,13 @@ const PASOS = [
 function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   const { recargarPedidos } = usePedidos();
   const { mostrarNotificacion } = useNotificaciones();
-  const esCatalogo = Boolean(pedido.destino_envio);
   const [precioCotizacion, setPrecioCotizacion] = useState(() =>
-    pedido.subtotal_cotizacion ?? (esCatalogo
-      ? (pedido.items || []).reduce((total, item) => total + Number(item.precio) * Number(item.cantidad), 0).toFixed(2)
-      : pedido.pago_estado === "cotizacion_enviada" ? pedido.total.replace(/^\$/, "") : "")
+    pedido.subtotal_cotizacion ?? (pedido.pago_estado === "cotizacion_enviada" ? pedido.total.replace(/^\$/, "") : "")
   );
   const [costoEnvio, setCostoEnvio] = useState(pedido.costo_envio ?? "");
   const [fuenteEnvio, setFuenteEnvio] = useState(pedido.fuente_envio ?? "manual");
   const [servicioEnvio, setServicioEnvio] = useState(pedido.servicio_envio ?? "");
-  const [modalidad, setModalidad] = useState(pedido.modalidad_entrega ?? (pedido.costo_envio != null ? "envio" : ""));
-  const costoEntrega = modalidad === "recoleccion" ? 0 : costoEnvio;
+  const [seccion, setSeccion] = useState("resumen");
   const [guardandoPrecio, setGuardandoPrecio] = useState(false);
   const [mostrarDiseno, setMostrarDiseno] = useState(false);
   const [cancelando, setCancelando] = useState(false);
@@ -39,15 +35,19 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
   const indiceActual = PASOS.findIndex(p => p.id === pedido.estado);
   const pasoActualIndex = indiceActual !== -1 ? indiceActual : 0;
   
-  const esCotizacion = pedido.pago_estado === "revision_cotizacion" || pedido.pago_estado === "cotizacion_enviada";
   const estaCancelado = pedido.estado === "Cancelado";
   const itemPersonalizado = pedido.items?.find(i => i.es_personalizado);
   const config = itemPersonalizado?.configuracion;
+  const esCotizacion = Boolean(itemPersonalizado) &&
+    ["revision_cotizacion", "cotizacion_enviada"].includes(pedido.pago_estado);
   const destino = pedido.destino_envio ?? config;
+  const preferencia = config?.modalidadEntrega ?? pedido.modalidad_entrega;
+  const modalidad = preferencia ?? (pedido.costo_envio > 0 ? "envio" : "recoleccion");
+  const costoEntrega = modalidad === "recoleccion" ? 0 : costoEnvio;
 
   const handleAsignarPrecio = async event => {
     event.preventDefault();
-    if (guardandoPrecio) return;
+    if (guardandoPrecio || !esCotizacion || estaCancelado) return;
     setGuardandoPrecio(true);
     try {
       const { data: total, error } = await supabase.rpc("enviar_cotizacion_con_entrega", {
@@ -104,15 +104,12 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content seguimiento-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "800px" }}>
+      <div className="modal-content seguimiento-modal pf-pedido-admin" onClick={(e) => e.stopPropagation()}>
         <button className="modal-close" onClick={onClose}>×</button>
 
         <div className="seguimiento-header">
           <h2 style={{ textDecoration: estaCancelado ? "line-through" : "none", color: estaCancelado ? "#ef4444" : "#111827" }}>Pedido #{pedido.id}</h2>
           <p>Cliente: <strong>{pedido.cliente}</strong> | Total: <strong>{pedido.total}</strong></p>
-          <DesgloseCotizacion pedido={pedido} />
-          {!esCotizacion && destino?.direccionEnvio && <p>{destino.direccionEnvio}</p>}
-          {!esCotizacion && <EnlaceDestino url={destino?.ubicacionEnvio} />}
         </div>
 
         {estaCancelado && (
@@ -122,8 +119,19 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 275px), 1fr))", gap: "1.5rem", marginBottom: "1.5rem" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div className="pf-pedido-admin-layout">
+          <nav className="pf-pedido-admin-nav" aria-label="Secciones del pedido">
+            <button type="button" aria-pressed={seccion === "resumen"} onClick={() => setSeccion("resumen")}>Resumen</button>
+            {esCotizacion && !estaCancelado && <button type="button" aria-pressed={seccion === "cotizacion"}
+              onClick={() => setSeccion("cotizacion")}>Cotización</button>}
+            <button type="button" aria-pressed={seccion === "chat"} onClick={() => setSeccion("chat")}>Chat con el cliente</button>
+          </nav>
+          <section className="pf-pedido-admin-panel" aria-label="Resumen" hidden={seccion !== "resumen"}>
+            <h3>Entrega</h3>
+            <p>{modalidadesEntrega[preferencia] ?? "Por acordar con el cliente"}</p>
+            {destino?.direccionEnvio && <p>{destino.direccionEnvio}</p>}
+            <EnlaceDestino url={destino?.ubicacionEnvio} />
+            <DesgloseCotizacion pedido={pedido} />
             {config && <button onClick={() => setMostrarDiseno(true)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", background: "#f5f3ff", border: "1px solid #4f46e5", color: "#4f46e5", padding: "1rem", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", transition: "all 0.2s" }}><IconoOjo />{config.propuestaDisenoPath ? "Ver diseño vigente" : "Ver diseño del cliente"}</button>}
             <div className="timeline-container" style={{ padding: "1rem 0", opacity: estaCancelado ? 0.4 : 1 }}>
               <div className="timeline-track">
@@ -135,15 +143,15 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
                 })}
               </div>
             </div>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", background: esCotizacion && !estaCancelado ? "#fffbeb" : "white", padding: "1rem", borderRadius: "12px", border: "1px solid #e5e7eb" }}>
-            {estaCancelado ? (
-              <div style={{ textAlign: "center", color: "#6b7280" }}><p>No hay acciones disponibles para pedidos cancelados.</p></div>
-            ) : esCotizacion ? (
+            {!estaCancelado && !esCotizacion && (
+              <><h3 style={{ marginBottom: "0.5rem", fontSize: "1rem", color: "#374151" }}>Actualizar Estado</h3><div className="estado-buttons" style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>{PASOS.map((paso) => (<button key={paso.id} className={`btn-estado ${pedido.estado === paso.id ? 'current' : ''}`} onClick={() => onUpdateStatus(pedido.id, paso.id)} disabled={pedido.estado === paso.id} style={{ fontSize: "0.75rem", padding: "0.3rem 0.6rem" }}>{paso.label}</button>))}</div></>
+            )}
+          </section>
+          {esCotizacion && !estaCancelado && (
+            <section className="pf-pedido-admin-panel" aria-label="Cotización" hidden={seccion !== "cotizacion"}>
               <form onSubmit={handleAsignarPrecio}>
                 <fieldset className="pf-quote-fields" disabled={guardandoPrecio}>
-                  <legend>{esCatalogo ? "Confirmar entrega del catálogo" : "Cotizar prenda y confirmar entrega"}</legend>
+                  <legend>Cotizar prenda</legend>
                   <div className="pf-destino-admin">
                     <strong>Destino de envío</strong>
                     {destino?.direccionEnvio && <p>{destino.direccionEnvio}</p>}
@@ -152,17 +160,12 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
                     {!destino?.codigoPostalEnvio && !destino?.direccionEnvio && !enlaceValido(destino?.ubicacionEnvio) &&
                       <small>El pedido no incluye dirección ni enlace de ubicación.</small>}
                   </div>
-                  <a className="pf-enlace-destino" href="#chat-entrega-admin">Abrir chat para acordar la entrega</a>
+                  <button type="button" className="pf-button" onClick={() => setSeccion("chat")}>Abrir chat para acordar la entrega</button>
                   <label className="pf-field">Subtotal de prendas (MXN)
-                    <input type="number" min="0.01" step="0.01" required readOnly={esCatalogo} value={precioCotizacion}
+                    <input type="number" min="0.01" step="0.01" required value={precioCotizacion}
                       onChange={event => setPrecioCotizacion(event.target.value)} />
                   </label>
-                  <label className="pf-field">Modalidad acordada
-                    <select required value={modalidad} onChange={event => setModalidad(event.target.value)}>
-                      <option value="" disabled>Selecciona una opción</option>
-                      {Object.entries(modalidadesEntrega).map(([valor, etiqueta]) => <option key={valor} value={valor}>{etiqueta}</option>)}
-                    </select>
-                  </label>
+                  <p><strong>Entrega elegida:</strong> {modalidadesEntrega[preferencia] ?? "Por acordar en el chat"}</p>
                   {modalidad === "envio" && <label className="pf-field">Origen de la tarifa
                     <select value={fuenteEnvio} onChange={event => setFuenteEnvio(event.target.value)}>
                       <option value="manual">Tarifa de PrintFlow</option>
@@ -184,15 +187,12 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
                   </button>
                 </fieldset>
               </form>
-            ) : (
-              <><h3 style={{ marginBottom: "0.5rem", fontSize: "1rem", color: "#374151" }}>Actualizar Estado</h3><div className="estado-buttons" style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>{PASOS.map((paso) => (<button key={paso.id} className={`btn-estado ${pedido.estado === paso.id ? 'current' : ''}`} onClick={() => onUpdateStatus(pedido.id, paso.id)} disabled={pedido.estado === paso.id} style={{ fontSize: "0.75rem", padding: "0.3rem 0.6rem" }}>{paso.label}</button>))}</div></>
-            )}
-          </div>
-        </div>
-
-        <div id="chat-entrega-admin">
-          <ChatPedido key={pedido.id} pedidoId={pedido.id} bloqueado={estaCancelado}
-            admitePropuestas={esCotizacion && Boolean(itemPersonalizado)} disenoVigente={config?.propuestaDisenoPath} />
+            </section>
+          )}
+          <section className="pf-pedido-admin-panel" aria-label="Chat con el cliente" hidden={seccion !== "chat"}>
+            <ChatPedido key={pedido.id} pedidoId={pedido.id} bloqueado={estaCancelado}
+              admitePropuestas={esCotizacion} disenoVigente={config?.propuestaDisenoPath} visible={seccion === "chat"} />
+          </section>
         </div>
 
         <div style={{ marginTop: "1.5rem", borderTop: "1px solid #e5e7eb", paddingTop: "1rem", display: "flex", justifyContent: "flex-end", gap: "1rem" }}>

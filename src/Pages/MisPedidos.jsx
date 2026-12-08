@@ -7,7 +7,7 @@ import VisorDiseno, { IconoOjo } from "../components/VisorDiseno";
 import ChatPedido from "../components/ChatPedido";
 import MapaCliente from "../components/MapaCliente";
 import DesgloseCotizacion from "../components/DesgloseCotizacion";
-import { EnlaceDestino } from "../components/DestinoEnvio";
+import { EnlaceDestino, modalidadesEntrega } from "../components/DestinoEnvio";
 import ResumenCompra from "../components/ResumenCompra";
 import { supabase } from "../lib/supabase";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -27,6 +27,7 @@ function MisPedidos() {
   const modalAbierto = pedidos.find(p => p.id === pedidoAbiertoId && p.cliente_id === user?.id);
   const articuloCotizado = modalAbierto?.items?.find(i => i.es_personalizado);
   const destino = modalAbierto?.destino_envio ?? articuloCotizado?.configuracion;
+  const modalidad = modalAbierto?.modalidad_entrega ?? articuloCotizado?.configuracion?.modalidadEntrega;
   const admitePropuestas = Boolean(articuloCotizado) &&
     ["revision_cotizacion", "cotizacion_enviada"].includes(modalAbierto?.pago_estado);
 
@@ -81,7 +82,7 @@ function MisPedidos() {
           }
 
           // 4. Terminamos el proceso
-          if (!pedidoReal.destino_envio) vaciarCarrito();
+          if (pedidoReal.pago_metodo !== "cotizacion" || !pedidoReal.destino_envio) vaciarCarrito();
           mostrarNotificacion("¡Pago exitoso! Tu pedido está en preparación.", "exito");
           setPedidoAbiertoId(pedidoReal.id);
           recargarPedidos();
@@ -202,6 +203,7 @@ function MisPedidos() {
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: "600px" }}>
             <button className="modal-close" onClick={() => setPedidoAbiertoId(null)}>×</button>
             <h2 style={{ textAlign: "center", marginBottom: "1rem" }}>Pedido #{modalAbierto.id}</h2>
+            {modalidad && <p>Entrega elegida · {modalidadesEntrega[modalidad]}</p>}
             {!(["cotizacion_enviada", "pagado"].includes(modalAbierto.pago_estado)) && <DesgloseCotizacion pedido={modalAbierto} />}
             {destino?.codigoPostalEnvio && ["cotizacion_enviada", "pagado"].includes(modalAbierto.pago_estado) &&
               <p>Destino · C. P. {destino.codigoPostalEnvio}, México</p>}
@@ -210,7 +212,9 @@ function MisPedidos() {
             
             {modalAbierto.pago_estado === "cotizacion_enviada" && modalAbierto.estado !== "Cancelado" && (
               <div style={{ background: "#f0fdf4", padding: "1.5rem", borderRadius: "12px", marginBottom: "1.5rem", border: "1px solid #10b981", textAlign: "center" }}>
-                <h3 style={{ color: "#065f46", marginBottom: "0.5rem" }}>¡Tienes una propuesta!</h3>
+                <h3 style={{ color: "#065f46", marginBottom: "0.5rem" }}>
+                  {articuloCotizado ? "¡Tienes una propuesta!" : "Tu pedido está listo para pagar"}
+                </h3>
                 <ResumenCompra items={modalAbierto.items} total={modalAbierto.total}
                   subtotal={modalAbierto.subtotal_cotizacion} envio={modalAbierto.costo_envio}
                   servicio={modalAbierto.servicio_envio} modalidad={modalAbierto.modalidad_entrega} />
@@ -234,7 +238,7 @@ function MisPedidos() {
                 <p style={{ margin: 0, fontWeight: "bold" }}>
                   {modalAbierto.destino_envio ? "Tu pedido está listo para coordinar la entrega." : "Tu diseño está en revisión."}
                 </p>
-                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>Acuerda por chat si prefieres envío, entrega local o recolección.</p>
+                <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.85rem" }}>Coordina por chat los detalles de tu entrega.</p>
               </div>
             )}
 

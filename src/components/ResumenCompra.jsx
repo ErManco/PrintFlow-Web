@@ -4,7 +4,7 @@ import { modalidadesEntrega } from "./DestinoEnvio";
 const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 const importe = valor => mxn.format(Number(String(valor).replace(/^\$/, "")));
 
-export default function ResumenCompra({ items = [], total, subtotal, envio, servicio, modalidad, pedido, entregaPendiente = false }) {
+export default function ResumenCompra({ items = [], total, subtotal, envio, servicio, modalidad, pedido }) {
   const resumen = useRef(null);
 
   function imprimir() {
@@ -56,6 +56,7 @@ export default function ResumenCompra({ items = [], total, subtotal, envio, serv
             <h2>Factura de compra</h2>
             <p>Pedido #{pedido.id} · {pedido.fecha}</p>
             {pedido.cliente && pedido.cliente !== "Cliente desconocido" && <p>Cliente · {pedido.cliente}</p>}
+            {modalidad && envio == null && <p>Modalidad de entrega · {modalidadesEntrega[modalidad]}</p>}
           </header>
         ) : <h2>Resumen de compra</h2>}
         {items.length > 0 && <table>
@@ -75,9 +76,7 @@ export default function ResumenCompra({ items = [], total, subtotal, envio, serv
           <div><dt>Subtotal de productos</dt><dd>{importe(subtotal ?? total)} MXN</dd></div>
           {envio != null && <div><dt>{modalidadesEntrega[modalidad] ?? "Envío"}{servicio && ` · ${servicio}`}</dt>
             <dd>{modalidad === "recoleccion" ? "Sin cargo" : `${importe(envio)} MXN`}</dd></div>}
-          {entregaPendiente
-            ? <div><dt>Entrega</dt><dd>Por acordar</dd></div>
-            : <div><dt>{pedido ? "Total pagado" : "Total a pagar"}</dt><dd><strong>{importe(total)} MXN</strong></dd></div>}
+          <div><dt>{pedido ? "Total pagado" : "Total a pagar"}</dt><dd><strong>{importe(total)} MXN</strong></dd></div>
         </dl>
       </section>
       {pedido && <button type="button" className="pf-button pf-primary" onClick={imprimir}>Imprimir o guardar factura en PDF</button>}

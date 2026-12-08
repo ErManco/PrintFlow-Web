@@ -8,6 +8,18 @@ export const modalidadesEntrega = {
   recoleccion: "Recolección",
 };
 
+export function ElegirEntrega({ valor, cambiar }) {
+  return (
+    <label className="pf-field">¿Cómo quieres recibir tu pedido?
+      <select required value={valor} onChange={event => cambiar(event.target.value)}>
+        <option value="" disabled>Selecciona una opción</option>
+        <option value="envio">Envío</option>
+        <option value="recoleccion">Recolección</option>
+      </select>
+    </label>
+  );
+}
+
 export function enlaceValido(valor) {
   try {
     const url = new URL(valor);
