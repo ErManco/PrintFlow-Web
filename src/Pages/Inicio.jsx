@@ -5,8 +5,8 @@ import Playera from "../components/Playera";
 import "./PrintFlow.css";
 
 const muestra = [
-  { id: 1, vista: "frente", tipo: "texto", contenido: "PRINT", x: 50, y: 40, color: "#fff4cb", tamano: 39, fuente: "Arial" },
-  { id: 2, vista: "frente", tipo: "texto", contenido: "FLOW", x: 50, y: 50, color: "#ffd545", tamano: 39, fuente: "Arial" },
+  { id: 1, superficie: "cuerpo", tipo: "texto", contenido: "PRINT", x: 50, y: 37, color: "#2c1d5a", tamano: 48, fuente: "Arial" },
+  { id: 2, superficie: "cuerpo", tipo: "texto", contenido: "FLOW", x: 50, y: 47, color: "#8052c0", tamano: 48, fuente: "Arial" },
 ];
 const pasos = [
   ["Elige la playera", "Abre el editor y escoge el color de la prenda."],
@@ -49,7 +49,7 @@ export default function Inicio() {
         <figure className="pf-hero-art">
           <span className="pf-art-spark pf-art-spark-top" aria-hidden="true">✧</span>
           <span className="pf-art-spark pf-art-spark-side" aria-hidden="true">✦</span>
-          <Playera color="#5739b5" elementos={muestra} modo3D anguloInicial={335} />
+          <Playera color="#dcd2f5" elementos={muestra} modo3D anguloInicial={338} />
           <figcaption>Ejemplo de estampado · Arrastra para girar</figcaption>
         </figure>
       </section>

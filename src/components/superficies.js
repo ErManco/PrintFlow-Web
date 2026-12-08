@@ -1,5 +1,5 @@
 export const superficies = [
-  { id: "cuerpo", nombre: "Contorno 360°", x: 0, y: 0, ancho: 2048, alto: 768 },
+  { id: "cuerpo", nombre: "Contorno 360°", x: 0, y: 0, ancho: 2048, alto: 768, proporcionHorizontal: 1.55 },
   { id: "manga-izquierda", nombre: "Manga izquierda", x: 0, y: 768, ancho: 1024, alto: 512 },
   { id: "manga-derecha", nombre: "Manga derecha", x: 1024, y: 768, ancho: 1024, alto: 512 },
 ];

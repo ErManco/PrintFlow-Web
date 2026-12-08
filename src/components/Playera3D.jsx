@@ -32,8 +32,10 @@ const fragmentSource = `
   varying float part;
   void main() {
     vec3 normal = normalize(outward);
-    float key = max(0., dot(normal, normalize(vec3(-.48, .7, 1.))));
-    float fill = max(0., dot(normal, normalize(vec3(.75, .3, -.8))));
+    float key = dot(normal, normalize(vec3(-.56, .76, .95)));
+    float bounce = max(0., dot(normal, normalize(vec3(.72, -.24, .58))));
+    float rim = max(0., dot(normal, normalize(vec3(.5, .71, -.86))));
+    float softKey = clamp((key + .30) / 1.30, 0., 1.);
     vec3 color = shirt;
     if (part < 1.5 || part > 3.5) {
       float x = part < .5 ? fract(cloth.x + .5) : (part > 3.5 ? .5 : 0.) + .5 * cloth.x;
@@ -45,20 +47,26 @@ const fragmentSource = `
     float seam = 0.;
     if (part < .5) {
       float collar = 1. - smoothstep(.072, .087, cloth.y);
-      color *= 1. - collar * .075;
-      seam = max(1. - smoothstep(.002, .005, abs(cloth.y - .084)),
-        1. - smoothstep(.0015, .004, abs(cloth.y - .961)));
+      color *= 1. - collar * .055;
+      seam = max(1. - smoothstep(.001, .0033, abs(cloth.y - .084)),
+        max(1. - smoothstep(.001, .0025, abs(cloth.y - .965)),
+            1. - smoothstep(.0008, .0023, abs(cloth.y - .974))) * .7);
     } else if (part < 1.5 || part > 3.5) {
-      seam = max(1. - smoothstep(.007, .03, cloth.y),
-        1. - smoothstep(.004, .012, abs(cloth.y - .932)));
+      seam = max(1. - smoothstep(.002, .016, cloth.y),
+        max(1. - smoothstep(.002, .008, abs(cloth.y - .918)),
+            1. - smoothstep(.002, .008, abs(cloth.y - .947))) * .72);
     }
-    float hilo = sin(628.32 * cloth.x) * sin(414.69 * cloth.y);
+    float hilo = sin(571.77 * cloth.x + .32 * sin(373.85 * cloth.y));
     float costura = .5 + .5 * sin(427.26 * cloth.x);
-    color *= 1. + hilo * .018 - seam * (.08 + costura * .10);
-    float light = .49 + key * .45 + fill * .2;
-    if (part > 2.5 && part < 3.5) light *= .53;
-    else if (part > 1.5 && part < 2.5) light *= .83;
-    gl_FragColor = vec4(color * light + key * .045, 1.);
+    color *= 1. + hilo * .004 - seam * (.04 + costura * .065);
+    float light = .50 + softKey * .49 + bounce * .07 + rim * .12;
+    float contacto = part < .5 ? 1. - .105 * exp(-cloth.y * 36.) : 1.;
+    float sheen = pow(1. - abs(normal.z), 3.) * rim * .023;
+    if (part > 2.5 && part < 3.5) {
+      light *= .54;
+      sheen *= .2;
+    } else if (part > 1.5 && part < 2.5) light *= .87;
+    gl_FragColor = vec4(color * light * contacto + sheen, 1.);
   }
 `;
 
@@ -121,6 +129,7 @@ function paintDesign(canvas, elementos, images) {
     for (const repeticion of [-1, 0, 1]) {
       ctx.save();
       ctx.translate(x + (elemento.x / 100 + repeticion) * ancho, y + elemento.y / 100 * alto);
+      ctx.scale(zona.proporcionHorizontal || 1, 1);
       ctx.rotate((elemento.rotacion || 0) * Math.PI / 180);
       ctx.globalAlpha = (elemento.opacidad ?? 100) / 100;
       if (elemento.tipo === "texto") {

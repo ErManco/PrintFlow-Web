@@ -3,6 +3,7 @@ import Playera3D from "./Playera3D";
 import Estampa from "./Estampa";
 import { nombreDeCapa } from "./estampados";
 import { puntoEstampado } from "./puntoEstampado";
+import { superficies } from "./superficies";
 import "./Playera.css";
 
 const sinElementos = [];
@@ -10,6 +11,7 @@ const sinElementos = [];
 export function CapasPlayera({ cara, elementos, activo, seleccionar, mover, mapa = false }) {
   const arrastre = useRef(null);
   const contenedor = useRef(null);
+  const proporcion = mapa ? superficies.find(zona => zona.id === cara)?.proporcionHorizontal || 1 : 1;
 
   return (
     <div className={`pf-shirt-face pf-shirt-${cara}`}>
@@ -27,7 +29,7 @@ export function CapasPlayera({ cara, elementos, activo, seleccionar, mover, mapa
               : <Estampa elemento={el} style={{ width: ancho }} />;
           const estilo = {
             left: `${el.x}%`, top: `${el.y}%`,
-            transform: `translate(-50%, -50%) rotate(${el.rotacion || 0}deg)`,
+            transform: `translate(-50%, -50%) scaleX(${proporcion}) rotate(${el.rotacion || 0}deg)`,
           };
           const marca = <span className="pf-layer-art" style={{ opacity: (el.opacidad ?? 100) / 100 }}>{contenido}</span>;
           return seleccionar && !el.repeticion ? (
