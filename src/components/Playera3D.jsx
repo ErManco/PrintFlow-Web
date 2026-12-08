@@ -1,13 +1,14 @@
 ﻿import { useEffect, useRef } from "react";
 import { playeraMesh } from "./playeraMesh";
 import { dibujarEstampa } from "./estampados";
+import { capaContinua, superficies } from "./superficies";
 
 const vertexSource = `
   attribute vec3 position, normal;
   attribute float material;
   attribute vec2 fabric;
   uniform float angle, aspect, zoom;
-  varying vec3 surfacePoint, outward;
+  varying vec3 outward;
   varying vec2 cloth;
   varying float part;
   void main() {
@@ -15,7 +16,6 @@ const vertexSource = `
     mat3 rotation = mat3(c, 0., s, 0., 1., 0., -s, 0., c);
     mat3 pitch = mat3(1., 0., 0., 0., .985, .173, 0., -.173, .985);
     vec3 p = pitch * rotation * (position - vec3(0., .46, 0.));
-    surfacePoint = position;
     outward = pitch * rotation * normal;
     cloth = fabric;
     part = material;
@@ -27,7 +27,7 @@ const fragmentSource = `
   precision mediump float;
   uniform vec3 shirt;
   uniform sampler2D printMap;
-  varying vec3 surfacePoint, outward;
+  varying vec3 outward;
   varying vec2 cloth;
   varying float part;
   void main() {
@@ -35,13 +35,12 @@ const fragmentSource = `
     float key = max(0., dot(normal, normalize(vec3(-.48, .7, 1.))));
     float fill = max(0., dot(normal, normalize(vec3(.75, .3, -.8))));
     vec3 color = shirt;
-    if (part < .5) {
-      float x = surfacePoint.x / 2.8;
-      float y = .12 + (1.18 - surfacePoint.y) * (.8 / 1.48);
-      bool front = surfacePoint.z >= 0.;
-      vec2 uv = vec2(front ? .25 + x * .5 : .75 - x * .5, y);
+    if (part < 1.5 || part > 3.5) {
+      float x = part < .5 ? fract(cloth.x + .5) : (part > 3.5 ? .5 : 0.) + .5 * cloth.x;
+      float y = part < .5 ? cloth.y * .6 : .6 + cloth.y * .4;
+      vec2 uv = vec2(x, y);
       vec4 printColor = texture2D(printMap, uv);
-      color = mix(color, printColor.rgb, printColor.a * smoothstep(.03, .13, abs(surfacePoint.z)));
+      color = mix(color, printColor.rgb, printColor.a);
     }
     float seam = 0.;
     if (part < .5) {
@@ -49,16 +48,16 @@ const fragmentSource = `
       color *= 1. - collar * .075;
       seam = max(1. - smoothstep(.002, .005, abs(cloth.y - .084)),
         1. - smoothstep(.0015, .004, abs(cloth.y - .961)));
-    } else if (part < 1.5) {
+    } else if (part < 1.5 || part > 3.5) {
       seam = max(1. - smoothstep(.007, .03, cloth.y),
         1. - smoothstep(.004, .012, abs(cloth.y - .932)));
     }
     float hilo = sin(628.32 * cloth.x) * sin(414.69 * cloth.y);
     float costura = .5 + .5 * sin(427.26 * cloth.x);
-    color *= 1. + hilo * .037 - seam * (.08 + costura * .10);
+    color *= 1. + hilo * .018 - seam * (.08 + costura * .10);
     float light = .49 + key * .45 + fill * .2;
-    if (part > 2.5) light *= .53;
-    else if (part > 1.5) light *= .83;
+    if (part > 2.5 && part < 3.5) light *= .53;
+    else if (part > 1.5 && part < 2.5) light *= .83;
     gl_FragColor = vec4(color * light + key * .045, 1.);
   }
 `;
@@ -106,47 +105,52 @@ function wrapText(ctx, text, width) {
 
 function paintDesign(canvas, elementos, images) {
   const ctx = canvas.getContext("2d");
-  const size = canvas.height;
-  ctx.clearRect(0, 0, canvas.width, size);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  elementos.forEach((elemento, index) => {
-    const x = (elemento.x / 100 + (elemento.vista === "espalda" ? 1 : 0)) * size;
-    const y = elemento.y / 100 * size;
-    const scale = elemento.tamano / 380 * size;
+  elementos.forEach((original, index) => {
+    const elemento = capaContinua(original);
+    const zona = superficies.find(s => s.id === elemento.superficie);
+    if (!zona) return;
+    const { x, y, ancho, alto } = zona;
+    const scale = elemento.tamano / 380 * alto;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(elemento.vista === "espalda" ? size : 0, 0, size, size);
+    ctx.rect(x, y, ancho, alto);
     ctx.clip();
-    ctx.translate(x, y);
-    ctx.rotate((elemento.rotacion || 0) * Math.PI / 180);
-    ctx.globalAlpha = (elemento.opacidad ?? 100) / 100;
-    if (elemento.tipo === "texto") {
-      ctx.font = `bold ${scale}px ${elemento.fuente || "Arial"}`;
-      ctx.fillStyle = elemento.color || "#24243f";
-      const lines = wrapText(ctx, elemento.contenido, size * .44);
-      const lineHeight = scale * 1.15;
-      lines.forEach((line, i) => ctx.fillText(line, 0, (i - (lines.length - 1) / 2) * lineHeight));
-    } else if (elemento.tipo === "figura" || elemento.tipo === "patron") {
-      dibujarEstampa(ctx, elemento, scale);
-    } else if (images[index]?.naturalWidth) {
-      const image = images[index];
-      const ratio = Math.min(scale / image.naturalWidth, size * .42 / image.naturalHeight);
-      const width = image.naturalWidth * ratio;
-      const height = image.naturalHeight * ratio;
-      ctx.drawImage(image, -width / 2, -height / 2, width, height);
+    for (const repeticion of [-1, 0, 1]) {
+      ctx.save();
+      ctx.translate(x + (elemento.x / 100 + repeticion) * ancho, y + elemento.y / 100 * alto);
+      ctx.rotate((elemento.rotacion || 0) * Math.PI / 180);
+      ctx.globalAlpha = (elemento.opacidad ?? 100) / 100;
+      if (elemento.tipo === "texto") {
+        ctx.font = `bold ${scale}px ${elemento.fuente || "Arial"}`;
+        ctx.fillStyle = elemento.color || "#24243f";
+        const lines = wrapText(ctx, elemento.contenido, alto * .63);
+        const lineHeight = scale * 1.15;
+        lines.forEach((line, i) => ctx.fillText(line, 0, (i - (lines.length - 1) / 2) * lineHeight));
+      } else if (elemento.tipo === "figura" || elemento.tipo === "patron") {
+        dibujarEstampa(ctx, elemento, scale);
+      } else if (images[index]?.naturalWidth) {
+        const image = images[index];
+        const ratio = Math.min(scale / image.naturalWidth, alto * .65 / image.naturalHeight);
+        const width = image.naturalWidth * ratio;
+        const height = image.naturalHeight * ratio;
+        ctx.drawImage(image, -width / 2, -height / 2, width, height);
+      }
+      ctx.restore();
     }
     ctx.restore();
   });
 }
 
-function crearRenderizador(canvas) {
+function crearRenderizador(canvas, corte) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
   if (!gl) return null;
   const program = programFor(gl);
   if (!program) return null;
   gl.useProgram(program);
-  const mesh = playeraMesh();
+  const mesh = playeraMesh(corte);
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
@@ -169,8 +173,8 @@ function crearRenderizador(canvas) {
   gl.clearColor(0, 0, 0, 0);
 
   const atlas = document.createElement("canvas");
-  atlas.width = 1536;
-  atlas.height = 768;
+  atlas.width = 2048;
+  atlas.height = 1280;
   return {
     design(elementos, images) {
       paintDesign(atlas, elementos, images);
@@ -208,7 +212,7 @@ function crearRenderizador(canvas) {
   };
 }
 
-export default function Playera3D({ color, elementos, angulo, zoom, onUnavailable }) {
+export default function Playera3D({ color, elementos, angulo, zoom, corte, onUnavailable }) {
   const ref = useRef(null);
   const renderer = useRef(null);
   const current = useRef({ angulo, color, zoom });
@@ -216,7 +220,7 @@ export default function Playera3D({ color, elementos, angulo, zoom, onUnavailabl
 
   useEffect(() => {
     const canvas = ref.current;
-    const render = crearRenderizador(canvas);
+    const render = crearRenderizador(canvas, corte);
     if (!render) {
       onUnavailable(true);
       return;
@@ -232,7 +236,7 @@ export default function Playera3D({ color, elementos, angulo, zoom, onUnavailabl
       render.dispose();
       renderer.current = null;
     };
-  }, [onUnavailable]);
+  }, [onUnavailable, corte]);
 
   useEffect(() => {
     const render = renderer.current;
@@ -257,7 +261,7 @@ export default function Playera3D({ color, elementos, angulo, zoom, onUnavailabl
     pendientes.forEach(image => image.addEventListener("load", update));
     update();
     return () => pendientes.forEach(image => image.removeEventListener("load", update));
-  }, [elementos]);
+  }, [elementos, corte]);
 
   useEffect(() => {
     current.current = { angulo, color, zoom };

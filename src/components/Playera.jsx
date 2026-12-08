@@ -2,21 +2,24 @@ import { useRef, useState } from "react";
 import Playera3D from "./Playera3D";
 import Estampa from "./Estampa";
 import { nombreDeCapa } from "./estampados";
+import { puntoEstampado } from "./puntoEstampado";
 import "./Playera.css";
 
 const sinElementos = [];
 
-function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
+export function CapasPlayera({ cara, elementos, activo, seleccionar, mover, mapa = false }) {
   const arrastre = useRef(null);
+  const contenedor = useRef(null);
 
   return (
     <div className={`pf-shirt-face pf-shirt-${cara}`}>
-      <div className="pf-shirt-fabric" />
-      <div className="pf-shirt-neck" />
+      {!mapa && <><div className="pf-shirt-fabric" /><div className="pf-shirt-neck" /></>}
       <div className="pf-shirt-print" ref={contenedor}>
-        {seleccionar && <div className="pf-print-guide" aria-hidden="true" />}
-        {elementos.filter(el => (el.vista || "frente") === cara).map(el => {
-          const ancho = `${el.tamano / 3.8}cqw`;
+        {!mapa && seleccionar && <div className="pf-print-guide" aria-hidden="true" />}
+        {(mapa ? elementos.flatMap(el => [
+          { ...el, x: el.x - 100, repeticion: -1 }, el, { ...el, x: el.x + 100, repeticion: 1 },
+        ]) : elementos).map(el => {
+          const ancho = mapa ? `${el.tamano / 380 * (cara === "cuerpo" ? 37.5 : 50)}cqw` : `${el.tamano / 3.8}cqw`;
           const contenido = el.tipo === "texto"
             ? <span style={{ color: el.color, fontSize: ancho, fontFamily: el.fuente }}>{el.contenido}</span>
             : el.tipo === "imagen"
@@ -27,7 +30,7 @@ function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
             transform: `translate(-50%, -50%) rotate(${el.rotacion || 0}deg)`,
           };
           const marca = <span className="pf-layer-art" style={{ opacity: (el.opacidad ?? 100) / 100 }}>{contenido}</span>;
-          return seleccionar ? (
+          return seleccionar && !el.repeticion ? (
             <button key={el.id} type="button" className="pf-shirt-layer" style={estilo}
               aria-label={nombreDeCapa(el)} aria-pressed={activo === el.id}
               onClick={() => seleccionar(el.id)}
@@ -55,7 +58,9 @@ function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
               onLostPointerCapture={() => { arrastre.current = null; }}>
               {marca}
             </button>
-          ) : <div key={el.id} className="pf-shirt-layer" style={estilo}>{marca}</div>;
+          ) : <div key={el.repeticion ? `${el.id}:${el.repeticion}` : el.id}
+            className="pf-shirt-layer" aria-hidden={el.repeticion ? true : undefined}
+            style={el.repeticion ? { ...estilo, pointerEvents: "none" } : estilo}>{marca}</div>;
         })}
       </div>
     </div>
@@ -63,21 +68,32 @@ function Cara({ cara, elementos, activo, seleccionar, mover, contenedor }) {
 }
 
 export default function Playera({ color, elementos = sinElementos, cara = "frente", modo3D = false, activo, seleccionar, mover,
-  anguloInicial = 0, angulo: anguloControlado, cambiarAngulo, controles = false }) {
+  anguloInicial = 0, angulo: anguloControlado, cambiarAngulo, controles = false, corte, alternativa, colocarEnPrenda }) {
   const [anguloInterno, setAnguloInterno] = useState(anguloInicial);
   const [nivelZoom, setNivelZoom] = useState(1);
+  const zoom = [.8, 1, 1.09][nivelZoom];
   const angulo = anguloControlado ?? anguloInterno;
   const setAngulo = cambiarAngulo ?? setAnguloInterno;
   const [sinWebGL, setSinWebGL] = useState(false);
   const girando = modo3D && !sinWebGL;
   const arrastre = useRef(null);
-  const contenedor = useRef(null);
+  if (modo3D && sinWebGL && alternativa) {
+    return <><p role="status">Vista 2D disponible. El navegador no pudo abrir la prenda 3D.</p>{alternativa}</>;
+  }
 
   return (
     <div className="pf-shirt-preview">
-      <div className={`pf-shirt-scene ${girando ? "is-3d" : ""}`}
+      <div className={`pf-shirt-scene ${girando ? "is-3d" : ""}`} data-colocando={Boolean(colocarEnPrenda)}
+        onClick={event => {
+          if (!girando || !colocarEnPrenda) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          const x = 2 * (event.clientX - rect.left) / rect.width - 1;
+          const y = 1 - 2 * (event.clientY - rect.top) / rect.height;
+          const punto = puntoEstampado(corte, angulo, zoom, rect.width / rect.height, x, y);
+          if (punto) colocarEnPrenda(punto);
+        }}
         onPointerDown={event => {
-          if (!girando || event.button !== 0) return;
+          if (!girando || colocarEnPrenda || event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           arrastre.current = { id: event.pointerId, x: event.clientX, angulo };
         }}
@@ -88,10 +104,10 @@ export default function Playera({ color, elementos = sinElementos, cara = "frent
         }}
         onLostPointerCapture={() => { arrastre.current = null; }}>
         {girando ? (
-          <Playera3D color={color} elementos={elementos} angulo={angulo} zoom={[.8, 1, 1.09][nivelZoom]} onUnavailable={setSinWebGL} />
+          <Playera3D color={color} elementos={elementos} angulo={angulo} zoom={zoom} corte={corte} onUnavailable={setSinWebGL} />
         ) : (
           <div className="pf-shirt-model" style={{ "--shirt": color }}>
-            <Cara key={cara} cara={cara} elementos={elementos} activo={activo} contenedor={contenedor}
+            <CapasPlayera key={cara} cara={cara} elementos={elementos.filter(el => (el.vista || "frente") === cara)} activo={activo}
               seleccionar={seleccionar} mover={mover} />
           </div>
         )}

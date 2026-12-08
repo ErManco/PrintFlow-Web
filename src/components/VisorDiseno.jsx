@@ -1,4 +1,5 @@
 import Playera from "./Playera";
+import LienzoEstampado from "./LienzoEstampado";
 
 export const IconoOjo = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -11,6 +12,7 @@ export default function VisorDiseno({ config, onClose }) {
   if (!config) return null;
 
   const elementos = config.elementos || [];
+  const continuo = Boolean(config.corte || elementos.some(el => el.superficie));
   const caras = ["frente", "espalda"].filter(cara =>
     elementos.some(el => (el.vista || "frente") === cara)
   );
@@ -22,7 +24,10 @@ export default function VisorDiseno({ config, onClose }) {
         <button className="modal-close" onClick={onClose} aria-label="Cerrar dise?o">?</button>
         <h2 id="titulo-diseno" style={{ textAlign: "center", marginBottom: "1rem" }}>Dise?o de la playera</h2>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
-          {(caras.length ? caras : ["frente"]).map(cara => (
+          {continuo ? (
+            <Playera color={config.colorPlayera || "#ffffff"} elementos={elementos} corte={config.corte} modo3D controles
+              alternativa={<LienzoEstampado color={config.colorPlayera} corte={config.corte} elementos={elementos} />} />
+          ) : (caras.length ? caras : ["frente"]).map(cara => (
             <section key={cara} style={{ flex: "1 1 200px", textAlign: "center", background: "#f5f2ff", borderRadius: "12px" }}>
               <h3 style={{ paddingTop: ".75rem" }}>{cara === "frente" ? "Frente" : "Espalda"}</h3>
               <Playera color={config.colorPlayera || "#ffffff"} elementos={elementos} cara={cara} />

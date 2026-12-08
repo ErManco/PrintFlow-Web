@@ -2,6 +2,7 @@
 .pf-shirt-scene { position: relative; width: 100%; aspect-ratio: 1; perspective: 850px; }
 .pf-shirt-scene.is-3d { cursor: grab; touch-action: pan-y; }
 .pf-shirt-scene.is-3d:active { cursor: grabbing; }
+.pf-shirt-scene.is-3d[data-colocando="true"] { cursor: crosshair; }
 .pf-shirt-model, .pf-shirt-face, .pf-shirt-fabric, .pf-shirt-print { position: absolute; inset: 0; }
 .pf-shirt-fabric {
   clip-path: polygon(10% 22%, 34% 12%, 42% 11%, 46% 17%, 50% 19%, 54% 17%, 58% 11%, 66% 12%, 90% 22%, 98% 42%, 80% 51%, 74% 40%, 74% 90%, 68% 92%, 32% 92%, 26% 90%, 26% 40%, 20% 51%, 2% 42%);

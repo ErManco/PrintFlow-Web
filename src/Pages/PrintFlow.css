@@ -278,6 +278,28 @@ body::before {
 .pf-workspace .pf-camera button:disabled { opacity: .48; cursor: default; }
 .pf-swatch-caption { margin-bottom: .45rem; color: var(--pf-muted); font-size: .8rem; }
 .pf-swatch-caption strong { margin-left: .25rem; color: var(--pf-ink); }
+.pf-cut-options { margin-bottom: .65rem; }
+.pf-cut-options button[aria-pressed="true"] { background: #efe4fc; border-color: #8d62bf; color: #442374; }
+.pf-wrap-map { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; width: 100%; margin-block: .65rem; }
+.pf-wrap-zone[data-zona="cuerpo"] { grid-column: 1 / -1; }
+.pf-wrap-zone { min-width: 0; display: grid; gap: .35rem; }
+.pf-workspace .pf-zone-name, .pf-zone-name { justify-self: start; font-size: .8rem; }
+.pf-zone-stage {
+  position: relative;
+  aspect-ratio: 2;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #8267a882;
+  border-radius: .6rem;
+  background-color: var(--garment-color, white);
+  background-image: linear-gradient(#755c9522 1px, transparent 1px), linear-gradient(90deg, #755c9522 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.pf-wrap-zone[data-zona="cuerpo"] .pf-zone-stage { aspect-ratio: 8 / 3; }
+.pf-wrap-zone[data-activa="true"] .pf-zone-stage { outline: 2px solid #884dcc; outline-offset: 1px; }
+.pf-zone-stage .pf-shirt-face { filter: none; }
+.pf-zone-stage .pf-shirt-layer { max-width: 25%; }
+.pf-wrap-markers { position: absolute; inset: auto 0 0; display: grid; width: 75%; margin-inline: auto; grid-template-columns: repeat(3, 1fr); text-align: center; background: #fffdf1dc; color: #4d365f; font-size: .65rem; pointer-events: none; }
 .pf-dropzone {
   display: grid;
   justify-items: center;

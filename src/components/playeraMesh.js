@@ -56,10 +56,29 @@ function perimetro({ primera, ultima, arriba, abajo }) {
   return puntos;
 }
 
-let malla;
-export function playeraMesh() {
-  if (malla) return malla;
+const mallas = new Map();
+export function playeraMesh(corte = "manga-corta") {
+  if (mallas.has(corte)) return mallas.get(corte);
   const vertices = [];
+  const sinMangas = corte === "sin-mangas";
+
+  function cuerpo(u, v, forro = false) {
+    if (!sinMangas) return puntoCuerpo(u, v, forro);
+    let angulo = u;
+    let altura = v;
+    for (const { primera, ultima, arriba, abajo } of sisas) {
+      const ancho = (ultima - primera) / 2;
+      const alto = (abajo - arriba) / 2;
+      const a = (u * segmentos - (primera + ultima) / 2) / ancho;
+      const b = (v * filas - (arriba + abajo) / 2) / alto;
+      const peso = Math.max(0, Math.min(1, (1.72 - Math.max(Math.abs(a), Math.abs(b))) / .72));
+      angulo += a * (Math.sqrt(1 - .44 * Math.min(1, b ** 2)) - 1) * peso * ancho / segmentos;
+      altura += b * (Math.sqrt(1 - .44 * Math.min(1, a ** 2)) - 1) * peso * alto / filas;
+    }
+    const p = puntoCuerpo(angulo, altura, forro);
+    p[0] *= 1 - .18 * Math.exp(-((v - .19) ** 2) / .025);
+    return p;
+  }
 
   function superficie(punto, columnas, renglones, material, invertir = false, omitir = () => false) {
     function vertice(u, v) {
@@ -90,10 +109,10 @@ export function playeraMesh() {
   const huecoManga = (i, j) => sisas.some(sisa =>
     i >= sisa.primera && i < sisa.ultima && j >= sisa.arriba && j < sisa.abajo
   );
-  superficie(puntoCuerpo, segmentos, filas, exterior, false, huecoManga);
-  superficie((u, v) => puntoCuerpo(u, v, true), segmentos, filas, interior, true, huecoManga);
+  superficie(cuerpo, segmentos, filas, exterior, false, huecoManga);
+  superficie((u, v) => cuerpo(u, v, true), segmentos, filas, interior, true, huecoManga);
   for (const borde of [0, 1]) {
-    superficie((u, v) => interpolar(puntoCuerpo(u, borde), puntoCuerpo(u, borde, true), v),
+    superficie((u, v) => interpolar(cuerpo(u, borde), cuerpo(u, borde, true), v),
       segmentos, 1, ribete, borde === 0);
   }
 
@@ -105,7 +124,7 @@ export function playeraMesh() {
       const indice = ((u % 1 + 1) % 1) * columnas;
       const anterior = Math.floor(indice);
       const [i, j] = interpolar(contorno[anterior], contorno[(anterior + 1) % columnas], indice - anterior);
-      const inicio = puntoCuerpo(i / segmentos, j / filas, forro);
+      const inicio = cuerpo(i / segmentos, j / filas, forro);
       const arriba = 1 - 2 * (j - sisa.arriba) / (sisa.abajo - sisa.arriba);
       const delante = -sisa.lado * (2 * (i - sisa.primera) / (sisa.ultima - sisa.primera) - 1);
       const radio = .169 + .008 * Math.cos(u * vuelta * 4 + .42) - (forro ? .011 : 0);
@@ -121,11 +140,17 @@ export function playeraMesh() {
       salida[2] += pliegue * Math.sin(a);
       return salida;
     }
-    superficie(mangaPunto, columnas, 32, manga);
+    const materialManga = sisa.lado === 1 ? manga : 4;
+    if (sinMangas) {
+      superficie((u, v) => interpolar(mangaPunto(u, 0), mangaPunto(u, 0, true), v), columnas, 1, ribete);
+      continue;
+    }
+    superficie(mangaPunto, columnas, 32, materialManga);
     superficie((u, v) => mangaPunto(u, v, true), columnas, 32, interior, true);
     superficie((u, v) => interpolar(mangaPunto(u, 1), mangaPunto(u, 1, true), v),
       columnas, 1, ribete, sisa.lado === -1);
   }
-  malla = new Float32Array(vertices);
+  const malla = new Float32Array(vertices);
+  mallas.set(corte, malla);
   return malla;
 }
