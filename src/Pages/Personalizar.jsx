@@ -63,6 +63,7 @@ export default function Personalizar() {
   const [cantidad, setCantidad] = useState(borrador.cantidad || 1);
   const [codigoPostal, setCodigoPostal] = useState(borrador.codigoPostal || "");
   const [ubicacion, setUbicacion] = useState(borrador.ubicacion || "");
+  const [direccion, setDireccion] = useState(borrador.direccion || "");
   const [idActivo, setIdActivo] = useState(null);
   const [angulo, setAngulo] = useState(0);
   const [vistaPlana, setVistaPlana] = useState(false);
@@ -90,7 +91,7 @@ export default function Personalizar() {
 
   useEffect(() => {
     if (enviado) return;
-    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion };
+    borradorTemporal = { colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion };
     const temporizador = window.setTimeout(() => {
       try {
         sessionStorage.setItem(claveBorrador, JSON.stringify(borradorTemporal));
@@ -99,7 +100,7 @@ export default function Personalizar() {
       }
     }, 400);
     return () => window.clearTimeout(temporizador);
-  }, [colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, enviado]);
+  }, [colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion, enviado]);
 
   useEffect(() => {
     if (!enfocarTexto.current || !textoRef.current) return;
@@ -240,10 +241,10 @@ export default function Personalizar() {
       return;
     }
     const configuracion = { colorPlayera, corte, elementos: capas.filter(conContenido),
-      codigoPostalEnvio: codigoPostal, ubicacionEnvio: enlace || undefined };
+      codigoPostalEnvio: codigoPostal, ubicacionEnvio: enlace || undefined, direccionEnvio: direccion.trim() || undefined };
     if (!user) {
       try {
-        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion }));
+        sessionStorage.setItem(claveBorrador, JSON.stringify({ colorPlayera, elementos, talla, cantidad, corte, codigoPostal, ubicacion, direccion }));
         navigate("/login", { state: { volverAlEditor: true } });
       } catch {
         mostrarNotificacion("El borrador supera el espacio disponible. Reduce el tamaño de las imágenes antes de iniciar sesión.", "advertencia");
@@ -516,7 +517,7 @@ export default function Personalizar() {
               </label>
             </div>
             <DestinoEnvio codigoPostal={codigoPostal} cambiarPostal={setCodigoPostal}
-              ubicacion={ubicacion} cambiarUbicacion={setUbicacion} />
+              ubicacion={ubicacion} cambiarUbicacion={setUbicacion} direccion={direccion} cambiarDireccion={setDireccion} />
             <button type="submit" className="pf-button pf-primary pf-submit" disabled={!tieneDiseno || enviando || cargando || leyendoImagen}>
               {enviando ? "Enviando diseño…" : user ? "Solicitar cotización" : "Iniciar sesión para cotizar"}
             </button>

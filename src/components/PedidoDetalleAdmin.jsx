@@ -5,8 +5,7 @@ import ChatPedido from "./ChatPedido";
 import { usePedidos } from "../context/PedidosContext";
 import { useNotificaciones } from "../context/NotificacionesContext";
 import DesgloseCotizacion from "./DesgloseCotizacion";
-import { EnlaceDestino } from "./DestinoEnvio";
-import ArchivosFactura from "./ArchivosFactura";
+import { EnlaceDestino, enlaceValido } from "./DestinoEnvio";
 
 const PASOS = [
   { id: "Pendiente", label: "Pedido recibido", icon: "📦" },
@@ -105,7 +104,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
           <h2 style={{ textDecoration: estaCancelado ? "line-through" : "none", color: estaCancelado ? "#ef4444" : "#111827" }}>Pedido #{pedido.id}</h2>
           <p>Cliente: <strong>{pedido.cliente}</strong> | Total: <strong>{pedido.total}</strong></p>
           <DesgloseCotizacion pedido={pedido} />
-          <EnlaceDestino url={config?.ubicacionEnvio} />
+          {!esCotizacion && <EnlaceDestino url={config?.ubicacionEnvio} />}
         </div>
 
         {estaCancelado && (
@@ -137,8 +136,14 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
               <form onSubmit={handleAsignarPrecio}>
                 <fieldset className="pf-quote-fields" disabled={guardandoPrecio}>
                   <legend>Cotizar prenda y envío</legend>
-                  <p>{config?.codigoPostalEnvio ? `Destino · C. P. ${config.codigoPostalEnvio}, México`
-                    : "Confirma el código postal con el cliente en el chat."}</p>
+                  <div className="pf-destino-admin">
+                    <strong>Destino de envío</strong>
+                    {config?.direccionEnvio && <p>{config.direccionEnvio}</p>}
+                    {config?.codigoPostalEnvio && <p>C. P. {config.codigoPostalEnvio}, México</p>}
+                    <EnlaceDestino url={config?.ubicacionEnvio} />
+                    {!config?.direccionEnvio && !enlaceValido(config?.ubicacionEnvio) &&
+                      <small>El pedido no incluye dirección ni enlace de ubicación.</small>}
+                  </div>
                   <label className="pf-field">Subtotal de prendas (MXN)
                     <input type="number" min="0.01" step="0.01" required value={precioCotizacion}
                       onChange={event => setPrecioCotizacion(event.target.value)} />
@@ -159,7 +164,7 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
                   </label>
                   {precioCotizacion !== "" && costoEnvio !== "" &&
                     <p>Total a cobrar <strong>${(Number(precioCotizacion) + Number(costoEnvio)).toFixed(2)} MXN</strong></p>}
-                  <button type="submit" className="pf-button pf-primary">
+                  <button type="submit" className="pf-button pf-enviar-cotizacion">
                     {guardandoPrecio ? "Enviando…" : "Enviar cotización"}
                   </button>
                 </fieldset>
@@ -169,8 +174,6 @@ function PedidoDetalleAdmin({ pedido, onClose, onUpdateStatus }) {
             )}
           </div>
         </div>
-
-        {pedido.pago_estado === "pagado" && !estaCancelado && <ArchivosFactura pedidoId={pedido.id} administrar />}
 
         <ChatPedido key={pedido.id} pedidoId={pedido.id} bloqueado={estaCancelado}
           admitePropuestas={esCotizacion && Boolean(itemPersonalizado)} disenoVigente={config?.propuestaDisenoPath} />

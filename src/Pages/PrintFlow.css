@@ -30,9 +30,9 @@
 .pf-resumen-compra :is(th, td):last-child { text-align: right; }
 .pf-resumen-compra small { display: block; color: #55556d; }
 .pf-print-frame { position: fixed; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
-.pf-archivos-factura { display: grid; gap: .5rem; padding: .8rem; margin: .85rem 0; border: 1px solid #dfdceb; border-radius: .7rem; }
-.pf-archivos-factura h3, .pf-archivos-factura p { margin: 0; }
-.pf-archivos-factura .pf-actions:empty { display: none; }
+.pf-factura-encabezado { padding: .85rem 1rem; border-left: 4px solid #4f46e5; border-radius: .5rem; background: #f0eeff; }
+.pf-factura-encabezado p { margin: .25rem 0 0; }
+.pf-factura-marca { color: #3e36af; font-weight: 750; }
 .pf-button.pf-primary:hover { background: #4330ba; }
 .pf-button:disabled { opacity: .58; cursor: not-allowed; }
 .pf-hero { display: grid; }
@@ -176,6 +176,13 @@
 .pf-quote-fields { display: grid; gap: .65rem; min-width: 0; padding: 0; border: 0; }
 .pf-quote-fields legend { color: #92400e; font-weight: 750; }
 .pf-quote-fields p { margin: 0; }
+.pf-quote-fields .pf-enviar-cotizacion {
+  width: 100%; min-height: 48px; background-color: #1d4ed8; border-color: #1d4ed8; color: #fff;
+}
+.pf-quote-fields .pf-enviar-cotizacion:hover { background-color: #1e40af; border-color: #1e40af; }
+.pf-quote-fields .pf-enviar-cotizacion:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
+.pf-destino-admin { display: grid; gap: .3rem; padding: .7rem .8rem; border: 1px solid #ddd5f3; border-radius: .55rem; background: #f5f3ff; overflow-wrap: anywhere; }
+.pf-enlace-destino { color: #1e40af; font-weight: 700; text-decoration: underline; text-underline-offset: .14em; }
 .pf-quote-breakdown { display: grid; gap: .4rem; margin: .75rem 0 1rem; padding: .75rem; border-radius: .6rem; background: #f5f3ff; }
 .pf-quote-breakdown div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; }
 .pf-quote-breakdown dd { margin: 0; }

@@ -16,10 +16,10 @@ export function enlaceValido(valor) {
 
 export function EnlaceDestino({ url }) {
   const enlace = enlaceValido(url);
-  return enlace && <a href={enlace} target="_blank" rel="noreferrer">Ver destino en Google Maps ↗</a>;
+  return enlace && <a className="pf-enlace-destino" href={enlace} target="_blank" rel="noreferrer">Abrir ubicación en Google Maps ↗</a>;
 }
 
-export default function DestinoEnvio({ codigoPostal, cambiarPostal, ubicacion, cambiarUbicacion }) {
+export default function DestinoEnvio({ codigoPostal, cambiarPostal, ubicacion, cambiarUbicacion, direccion, cambiarDireccion }) {
   const [buscando, setBuscando] = useState(false);
   const [aviso, setAviso] = useState("");
   const enlaceRef = useRef(null);
@@ -63,6 +63,10 @@ export default function DestinoEnvio({ codigoPostal, cambiarPostal, ubicacion, c
       </label>
       <EnlaceDestino url={ubicacion} />
       {aviso && <p role="status">{aviso}</p>}
+      <label className="pf-field">Dirección de entrega (opcional)
+        <input type="text" autoComplete="shipping street-address" maxLength={250} value={direccion}
+          onChange={event => cambiarDireccion(event.target.value)} placeholder="Calle, número, colonia y ciudad" />
+      </label>
       <label className="pf-field">Código postal de envío (México)
         <input type="text" inputMode="numeric" autoComplete="shipping postal-code" pattern="[0-9]{5}" maxLength={5}
           value={codigoPostal} onChange={event => cambiarPostal(event.target.value)} required />

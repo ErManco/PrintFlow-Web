@@ -9,7 +9,6 @@ import MapaCliente from "../components/MapaCliente";
 import DesgloseCotizacion from "../components/DesgloseCotizacion";
 import { EnlaceDestino } from "../components/DestinoEnvio";
 import ResumenCompra from "../components/ResumenCompra";
-import ArchivosFactura from "../components/ArchivosFactura";
 import { supabase } from "../lib/supabase";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -205,6 +204,7 @@ function MisPedidos() {
             {articuloCotizado?.configuracion?.codigoPostalEnvio && ["cotizacion_enviada", "pagado"].includes(modalAbierto.pago_estado) &&
               <p>Destino · C. P. {articuloCotizado.configuracion.codigoPostalEnvio}, México</p>}
             <EnlaceDestino url={articuloCotizado?.configuracion?.ubicacionEnvio} />
+            {articuloCotizado?.configuracion?.direccionEnvio && <p>{articuloCotizado.configuracion.direccionEnvio}</p>}
             
             {modalAbierto.pago_estado === "cotizacion_enviada" && modalAbierto.estado !== "Cancelado" && (
               <div style={{ background: "#f0fdf4", padding: "1.5rem", borderRadius: "12px", marginBottom: "1.5rem", border: "1px solid #10b981", textAlign: "center" }}>
@@ -221,11 +221,8 @@ function MisPedidos() {
             )}
 
             {modalAbierto.pago_estado === "pagado" && modalAbierto.estado !== "Cancelado" && (
-              <>
-                <ResumenCompra pedido={modalAbierto} items={modalAbierto.items} total={modalAbierto.total}
-                  subtotal={modalAbierto.subtotal_cotizacion} envio={modalAbierto.costo_envio} servicio={modalAbierto.servicio_envio} />
-                <ArchivosFactura key={modalAbierto.id} pedidoId={modalAbierto.id} />
-              </>
+              <ResumenCompra pedido={modalAbierto} items={modalAbierto.items} total={modalAbierto.total}
+                subtotal={modalAbierto.subtotal_cotizacion} envio={modalAbierto.costo_envio} servicio={modalAbierto.servicio_envio} />
             )}
 
             {modalAbierto.pago_estado === "revision_cotizacion" && (

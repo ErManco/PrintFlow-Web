@@ -10,18 +10,32 @@ export default function ResumenCompra({ items = [], total, subtotal, envio, serv
     const contenido = resumen.current.cloneNode(true);
     const marco = document.createElement("iframe");
     marco.className = "pf-print-frame";
-    marco.title = "Impresión del comprobante de compra";
+    marco.title = "Impresión de la factura de compra";
     marco.referrerPolicy = "no-referrer";
     marco.onload = () => {
       const ventana = marco.contentWindow;
       const documento = marco.contentDocument;
-      documento.title = `PrintFlow - Comprobante ${pedido.id}`;
+      documento.title = `PrintFlow - Factura ${pedido.id}`;
       const estilo = documento.createElement("style");
-      estilo.textContent = `@page { margin: 18mm } body { font: 14px system-ui; color: #202039; } h2 { margin: 0 0 12px; }
-        table { width: 100%; border-collapse: collapse; } th, td { padding: 8px; text-align: left; border-bottom: 1px solid #d9d9e4; }
-        th:last-child, td:last-child { text-align: right; } tr { break-inside: avoid; }
-        dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 5px 8px; }
-        dd { margin: 0; } small { display: block; } ul { padding-left: 1rem; }`;
+      estilo.textContent = `
+        @page { margin: 15mm; }
+        body { margin: 0; font: 13pt/1.5 system-ui, sans-serif; color: #202039; print-color-adjust: exact; }
+        header { padding: 22pt 24pt; border-left: 5pt solid #4f46e5; background: #f0eeff; }
+        header .pf-factura-marca { margin: 0 0 6pt; color: #3e36af; font-size: 15pt; font-weight: 750; }
+        h2 { margin: 0; font-size: 26pt; line-height: 1.2; }
+        header p { margin: 9pt 0 0; }
+        table { width: 100%; margin-top: 28pt; border-collapse: collapse; }
+        th, td { padding: 13pt 10pt; text-align: left; border-bottom: 1px solid #d9d9e4; vertical-align: top; }
+        th { background: #f4f3fb; }
+        th:nth-child(2), td:nth-child(2) { text-align: center; }
+        th:last-child, td:last-child { text-align: right; white-space: nowrap; }
+        tr { break-inside: avoid; }
+        dl { margin: 22pt 0 0; break-inside: avoid; }
+        dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 8pt 10pt; }
+        dl div:last-child { margin-top: 6pt; padding: 13pt 10pt; border-top: 2pt solid #4f46e5; font-size: 17pt; font-weight: 750; }
+        dd { margin: 0; white-space: nowrap; }
+        small { display: block; margin-top: 3pt; color: #55556d; font-size: 11pt; }
+      `;
       documento.head.append(estilo);
       documento.body.append(contenido);
       ventana.addEventListener("afterprint", () => marco.remove(), { once: true });
@@ -35,8 +49,14 @@ export default function ResumenCompra({ items = [], total, subtotal, envio, serv
   return (
     <>
       <section className="pf-resumen-compra" ref={resumen}>
-        <h2>{pedido ? "Comprobante de compra · PrintFlow" : "Resumen de compra"}</h2>
-        {pedido && <p>Pedido #{pedido.id} · {pedido.fecha} · Comprobante comercial sin validez fiscal</p>}
+        {pedido ? (
+          <header className="pf-factura-encabezado">
+            <p className="pf-factura-marca">PrintFlow</p>
+            <h2>Factura de compra</h2>
+            <p>Pedido #{pedido.id} · {pedido.fecha}</p>
+            {pedido.cliente && pedido.cliente !== "Cliente desconocido" && <p>Cliente · {pedido.cliente}</p>}
+          </header>
+        ) : <h2>Resumen de compra</h2>}
         {items.length > 0 && <table>
           <thead><tr><th scope="col">Descripción</th><th scope="col">Cantidad</th><th scope="col">Importe</th></tr></thead>
           <tbody>{items.map((item, indice) => {
@@ -56,7 +76,7 @@ export default function ResumenCompra({ items = [], total, subtotal, envio, serv
           <div><dt>{pedido ? "Total pagado" : "Total a pagar"}</dt><dd><strong>{importe(total)} MXN</strong></dd></div>
         </dl>
       </section>
-      {pedido && <button type="button" className="pf-button pf-primary" onClick={imprimir}>Imprimir o guardar comprobante en PDF</button>}
+      {pedido && <button type="button" className="pf-button pf-primary" onClick={imprimir}>Imprimir o guardar factura en PDF</button>}
     </>
   );
 }
